@@ -38,3 +38,19 @@ rpg.mp3  "rpg launcher three shots.wav" by klangfabrik - https://freesound.org/p
 m203.mp3  "M203 Grenade Launcher 1" by qubodup - https://freesound.org/people/qubodup/sounds/162402/
 crossbow.mp3  "Crossbow Firing and Hitting Target" by Ali_6868 - https://freesound.org/people/Ali_6868/sounds/384919/
 suppressed.mp3  "Silenced Gunshot 3.wav" by morganpurkis - https://freesound.org/people/morganpurkis/sounds/384685
+m9.mp3  Freesound CC0 recording - https://freesound.org/sounds/151065/
+m1911.mp3  Freesound CC0 recording - https://freesound.org/sounds/740897/
+p226.mp3  Freesound CC0 recording - https://freesound.org/sounds/711549/
+welrod.mp3  Freesound CC0 recording - https://freesound.org/sounds/701224/
+r870.mp3  Freesound CC0 recording - https://freesound.org/sounds/702672/
+uzi.mp3  Freesound CC0 recording - https://freesound.org/sounds/162435/
+ppsh41.mp3  Freesound CC0 recording - https://freesound.org/sounds/338323/
+hk53.mp3  Freesound CC0 recording - https://freesound.org/sounds/725696/
+m16a1.mp3  Freesound CC0 recording - https://freesound.org/sounds/693546/
+car15.mp3  Freesound CC0 recording - https://freesound.org/sounds/704511/
+garand.mp3  Freesound CC0 recording - https://freesound.org/sounds/460851/
+sig716.mp3  Freesound CC0 recording - https://freesound.org/sounds/692584/
+blaser.mp3  Freesound CC0 recording - https://freesound.org/sounds/692209/
+tac50.mp3  Freesound CC0 recording - https://freesound.org/sounds/737570/
+lamg.mp3  Freesound CC0 recording - https://freesound.org/sounds/693856/
+m203gl.mp3  Freesound CC0 recording - https://freesound.org/sounds/151077/
