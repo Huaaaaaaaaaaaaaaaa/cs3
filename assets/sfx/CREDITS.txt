@@ -14,3 +14,12 @@ minigun.mp3    "Minigun Fire" by Bratish - https://freesound.org/people/Bratish/
 suppressed.mp3 "Silenced Gunshot 3.wav" by morganpurkis - https://freesound.org/people/morganpurkis/sounds/384685
 
 License: CC0 1.0 Universal - https://creativecommons.org/publicdomain/zero/1.0/
+
+Added in v1.8 (same CC0 1.0 license, trimmed/normalized only):
+mp5.mp3      "MP5 Submachine gun in doorway.aif" by Franki-01234 - https://freesound.org/people/Franki-01234/sounds/201667/
+assault.mp3  "AssaultRifle1.wav" by SuperPhat - https://freesound.org/people/SuperPhat/sounds/404562/
+pump.mp3     "Mossberg 500A - 1 shot" by AnthonyChan0 - https://freesound.org/people/AnthonyChan0/sounds/159709/
+lever.mp3    "Lever Action Winchester.mp3" by GrayEpic - https://freesound.org/people/GrayEpic/sounds/677395/
+bolt.mp3     "Sniper Shot" by LeMudCrab - https://freesound.org/people/LeMudCrab/sounds/163460/
+fifty.mp3    "50 Cal Sniper Shot 3" by qubodup - https://freesound.org/people/qubodup/sounds/854701/
+heavymg.mp3  "Heavy Machine Gun" by ShawnyBoy - https://freesound.org/people/ShawnyBoy/sounds/165394/
