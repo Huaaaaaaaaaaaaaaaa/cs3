@@ -1,0 +1,16 @@
+Gunshot samples are real recordings released under CC0 1.0 (public domain), via Freesound / Openverse.
+Trimmed and level-normalized only.
+
+pistol.mp3     "Single Pistol Gunshot 3.wav" by morganpurkis - https://freesound.org/people/morganpurkis/sounds/385811
+deagle.mp3     "Desert Eagle .50AE shot" by vabadus - https://freesound.org/people/vabadus/sounds/151071
+revolver.mp3   "snub_nose_357_magnum" by DarkShroom - https://freesound.org/people/DarkShroom/sounds/645316
+smg.mp3        "Thompson SMG Shot" by wadaltmon - https://freesound.org/people/wadaltmon/sounds/258198
+rifle.mp3      "Rifle Gun Shot 02.wav" by MATRIXXX_ - https://freesound.org/people/MATRIXXX_/sounds/484036
+ak.mp3         "ak 47 - single shot.mp3" by ninebilly - https://freesound.org/people/ninebilly/sounds/520934
+shotgun.mp3    "Shotgun Shot 03.wav" by MATRIXXX_ - https://freesound.org/people/MATRIXXX_/sounds/473846
+sniper.mp3     "Rifle gunshot, just one shot" by felix.blume - https://freesound.org/people/felix.blume/sounds/709873
+mg.mp3         "Machine Gun 001 - triple shot" by pgi (first shot) - https://freesound.org/people/pgi/sounds/212600
+minigun.mp3    "Minigun Fire" by Bratish - https://freesound.org/people/Bratish/sounds/500304
+suppressed.mp3 "Silenced Gunshot 3.wav" by morganpurkis - https://freesound.org/people/morganpurkis/sounds/384685
+
+License: CC0 1.0 Universal - https://creativecommons.org/publicdomain/zero/1.0/
