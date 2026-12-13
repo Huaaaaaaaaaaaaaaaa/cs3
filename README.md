@@ -2,7 +2,7 @@
 
 網頁版固定網址（GitHub Pages 開啟後）：https://huaaaaaaaaaaaaaaaa.github.io/cs3/
 
-目前版本：v1.4（見 version.json）
+目前版本：v1.5（見 version.json）
 
 更新方式：把新版遊戲覆蓋 index.html、更新 version.json 後 push 到 main，朋友重新整理固定網址就是新版。版本不同不能連線，請大家都更新到同一版。
 
