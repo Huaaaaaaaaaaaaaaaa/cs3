@@ -1,25 +1,40 @@
-Gunshot samples are real recordings released under CC0 1.0 (public domain), via Freesound / Openverse.
-Trimmed and level-normalized only.
-
-pistol.mp3     "Single Pistol Gunshot 3.wav" by morganpurkis - https://freesound.org/people/morganpurkis/sounds/385811
-deagle.mp3     "Desert Eagle .50AE shot" by vabadus - https://freesound.org/people/vabadus/sounds/151071
-revolver.mp3   "snub_nose_357_magnum" by DarkShroom - https://freesound.org/people/DarkShroom/sounds/645316
-smg.mp3        "Thompson SMG Shot" by wadaltmon - https://freesound.org/people/wadaltmon/sounds/258198
-rifle.mp3      "Rifle Gun Shot 02.wav" by MATRIXXX_ - https://freesound.org/people/MATRIXXX_/sounds/484036
-ak.mp3         "ak 47 - single shot.mp3" by ninebilly - https://freesound.org/people/ninebilly/sounds/520934
-shotgun.mp3    "Shotgun Shot 03.wav" by MATRIXXX_ - https://freesound.org/people/MATRIXXX_/sounds/473846
-sniper.mp3     "Rifle gunshot, just one shot" by felix.blume - https://freesound.org/people/felix.blume/sounds/709873
-mg.mp3         "Machine Gun 001 - triple shot" by pgi (first shot) - https://freesound.org/people/pgi/sounds/212600
-minigun.mp3    "Minigun Fire" by Bratish - https://freesound.org/people/Bratish/sounds/500304
-suppressed.mp3 "Silenced Gunshot 3.wav" by morganpurkis - https://freesound.org/people/morganpurkis/sounds/384685
-
+Gunshot samples are real recordings released under CC0 1.0 (public domain), via Freesound.
+Trimmed to a single shot and level-normalized only. No synthesized gunshots.
 License: CC0 1.0 Universal - https://creativecommons.org/publicdomain/zero/1.0/
 
-Added in v1.8 (same CC0 1.0 license, trimmed/normalized only):
-mp5.mp3      "MP5 Submachine gun in doorway.aif" by Franki-01234 - https://freesound.org/people/Franki-01234/sounds/201667/
+pistol.mp3  "Single Pistol Gunshot 3.wav" by morganpurkis - https://freesound.org/people/morganpurkis/sounds/385811
+glock.mp3  "Glock 19X" by areniporgen - https://freesound.org/people/areniporgen/sounds/828786/
+sig.mp3  "SIG Sauer P220 exterior" by areniporgen - https://freesound.org/people/areniporgen/sounds/712085/
+fiveseven.mp3  "Five seveN gun shot and silenced.wav" by mnslugger20 - https://freesound.org/people/mnslugger20/sounds/248204/
+deagle.mp3  "Desert Eagle .50AE shot" by vabadus - https://freesound.org/people/vabadus/sounds/151071
+revolver.mp3  "snub_nose_357_magnum" by DarkShroom - https://freesound.org/people/DarkShroom/sounds/645316
+revolver2.mp3  "357 Magnum Revolver Gunshot with Tail" by Shark_Anthony - https://freesound.org/people/Shark_Anthony/sounds/683175/
+smg.mp3  "Thompson SMG Shot" by wadaltmon - https://freesound.org/people/wadaltmon/sounds/258198
+mp5.mp3  "MP5 Submachine gun in doorway.aif" by Franki-01234 - https://freesound.org/people/Franki-01234/sounds/201667/
+supsmg.mp3  "Silenced Submachine gun" by Kodack - https://freesound.org/people/Kodack/sounds/257364/
+p90.mp3  "FNP90 burst.mp3" by CraftyIndividual - https://freesound.org/people/CraftyIndividual/sounds/418431/
+ppsh.mp3  "PPSh Shooting.wav" by coolabc - https://freesound.org/people/coolabc/sounds/579531/
+rifle.mp3  "Rifle Gun Shot 02.wav" by MATRIXXX_ - https://freesound.org/people/MATRIXXX_/sounds/484036
 assault.mp3  "AssaultRifle1.wav" by SuperPhat - https://freesound.org/people/SuperPhat/sounds/404562/
-pump.mp3     "Mossberg 500A - 1 shot" by AnthonyChan0 - https://freesound.org/people/AnthonyChan0/sounds/159709/
-lever.mp3    "Lever Action Winchester.mp3" by GrayEpic - https://freesound.org/people/GrayEpic/sounds/677395/
-bolt.mp3     "Sniper Shot" by LeMudCrab - https://freesound.org/people/LeMudCrab/sounds/163460/
-fifty.mp3    "50 Cal Sniper Shot 3" by qubodup - https://freesound.org/people/qubodup/sounds/854701/
+ar15.mp3  "AR15 rifle shot" by michorvath - https://freesound.org/people/michorvath/sounds/427596/
+ak.mp3  "ak 47 - single shot.mp3" by ninebilly - https://freesound.org/people/ninebilly/sounds/520934
+ak2.mp3  "An AK-47 being shot" by serøutōnin--deprivəd - https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/855841/
+g3.mp3  "Heckler & Koch G3" by areniporgen - https://freesound.org/people/areniporgen/sounds/712577/
+shotgun.mp3  "Shotgun Shot 03.wav" by MATRIXXX_ - https://freesound.org/people/MATRIXXX_/sounds/473846
+pump.mp3  "Mossberg 500A - 1 shot" by AnthonyChan0 - https://freesound.org/people/AnthonyChan0/sounds/159709/
+spas.mp3  "A SPAS 12 Shotgun being shot once" by serøutōnin--deprivəd - https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/882375/
+lever.mp3  "Lever Action Winchester.mp3" by GrayEpic - https://freesound.org/people/GrayEpic/sounds/677395/
+sniper.mp3  "Rifle gunshot, just one shot" by felix.blume - https://freesound.org/people/felix.blume/sounds/709873
+bolt.mp3  "Sniper Shot" by LeMudCrab - https://freesound.org/people/LeMudCrab/sounds/163460/
+sniper2.mp3  "Sniper Shot in Field 3 (M2010 Enhanced Sniper Rifle ESR)" by qubodup - https://freesound.org/people/qubodup/sounds/855608/
+fifty.mp3  "50 Cal Sniper Shot 3" by qubodup - https://freesound.org/people/qubodup/sounds/854701/
+fifty2.mp3  "50 cal shot.wav" by ajhartman42295 - https://freesound.org/people/ajhartman42295/sounds/668071/
+mg.mp3  "Machine Gun 001 - triple shot" by pgi - https://freesound.org/people/pgi/sounds/212600/
 heavymg.mp3  "Heavy Machine Gun" by ShawnyBoy - https://freesound.org/people/ShawnyBoy/sounds/165394/
+m1919.mp3  "M1919.wav" by morganpurkis - https://freesound.org/people/morganpurkis/sounds/387692/
+m60single.mp3  "An M60 machine gun being shot once with clangy bolt" by serøutōnin--deprivəd - https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/882745/
+minigun.mp3  "Minigun Fire" by Bratish - https://freesound.org/people/Bratish/sounds/500304
+rpg.mp3  "rpg launcher three shots.wav" by klangfabrik - https://freesound.org/people/klangfabrik/sounds/249298/
+m203.mp3  "M203 Grenade Launcher 1" by qubodup - https://freesound.org/people/qubodup/sounds/162402/
+crossbow.mp3  "Crossbow Firing and Hitting Target" by Ali_6868 - https://freesound.org/people/Ali_6868/sounds/384919/
+suppressed.mp3  "Silenced Gunshot 3.wav" by morganpurkis - https://freesound.org/people/morganpurkis/sounds/384685
