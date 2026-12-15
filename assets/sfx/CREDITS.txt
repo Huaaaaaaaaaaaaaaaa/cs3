@@ -54,3 +54,13 @@ blaser.mp3  Freesound CC0 recording - https://freesound.org/sounds/692209/
 tac50.mp3  Freesound CC0 recording - https://freesound.org/sounds/737570/
 lamg.mp3  Freesound CC0 recording - https://freesound.org/sounds/693856/
 m203gl.mp3  Freesound CC0 recording - https://freesound.org/sounds/151077/
+
+Scope / reload samples (v2.4.7) are real recordings released under CC0 1.0
+(public domain), via Freesound. Trimmed, mono, level-normalized only.
+License: CC0 1.0 Universal - https://creativecommons.org/publicdomain/zero/1.0/
+
+scope.mp3          "Sniper Scope zoom in" by Supakid13 - https://freesound.org/people/Supakid13/sounds/210018/
+reload_pistol.mp3  "PistolReloadSound.wav" by MaximBomba - https://freesound.org/people/MaximBomba/sounds/432139/
+reload_rifle.mp3   "AK-47 Assault Rifle being unloaded and reloaded" by serøutōnin--deprivəd - https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/674742/
+reload_shotgun.mp3 "A SPAS 12 shotgun being loaded with 3 shells and cocked" by serøutōnin--deprivəd - https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/882671/
+reload_bolt.mp3    "Bolt Action Rifle Reload" (Mauser k98) by AugustSandberg - https://freesound.org/people/AugustSandberg/sounds/508747/
