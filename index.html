@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>Counter-Strike AI v2.5.0</title>
+<title>Counter-Strike AI v2.5.1</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#1a1d16;font-family:Verdana,Geneva,"Microsoft JhengHei","PingFang TC",sans-serif;color:#e8e4d0;user-select:none;-webkit-user-select:none}
@@ -462,7 +462,7 @@
 <div id="boot" style="position:fixed;inset:0;z-index:999;background:#1a1d16;color:#e8e4d0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Verdana,Geneva,'Microsoft JhengHei',sans-serif;text-align:center;padding:24px">
 <div style="font-size:28px;font-weight:bold;letter-spacing:2px">Counter-Strike AI</div>
 <div id="bootmsg" style="font-size:15px;color:#cfc9a8">遊戲載入中…</div>
-<div style="font-size:13px;color:#8a9464;letter-spacing:1px">Counter-Strike AI · v2.5.0（引擎內嵌單檔）</div>
+<div style="font-size:13px;color:#8a9464;letter-spacing:1px">Counter-Strike AI · v2.5.1（引擎內嵌單檔）</div>
 </div>
 <script>
 /* 自動全螢幕：開啟遊戲直接嘗試進入（桌面版與允許的環境立即生效）；
@@ -588,7 +588,7 @@ window.addEventListener("error",function(e){
 
 <!-- 主選單 -->
 <div class="overlay" id="menu">
-  <div id="verBadge">Counter-Strike AI · v2.5.0</div>
+  <div id="verBadge">Counter-Strike AI · v2.5.1</div>
   <button type="button" id="btnfeedback">✎ 意見反饋</button>
   <div id="playBadge">累積遊玩:--D--H--M</div>
   <div id="visitBadge">累計造訪：— 次</div>
@@ -661,7 +661,7 @@ window.addEventListener("error",function(e){
   </div>
   <div class="panel" id="mainpanel">
     <h1>Counter-Strike <span class="y">AI</span></h1>
-    <div style="font-size:12px;color:#8a9464;letter-spacing:1px;margin-top:-6px">Counter-Strike AI · v2.5.0 · CS1.6 經典地圖 1:1 佈局比例 · 原創材質重建</div>
+    <div style="font-size:12px;color:#8a9464;letter-spacing:1px;margin-top:-6px">Counter-Strike AI · v2.5.1 · CS1.6 經典地圖 1:1 佈局比例 · 原創材質重建</div>
     <div class="subtitle">網頁版 · 七張 CS1.6 經典地圖（1:1 佈局）+ 倉庫火拼 + 中壢 Zhongli + 台北 Taipei + Vice City 罪惡都市 + 中路 Mid + 練習靶場 · 真人連線 + Bot · 爆破/人質/殲滅/殭屍/練習 · ESC 調效能/畫質/音量/靈敏度</div>
 
     <div class="secttl">玩家設定</div>
@@ -6433,7 +6433,7 @@ function spatialVol(pos){
 </script>
 <script>
 "use strict";
-var GAME_VERSION="2.5.0"; // 連線版本檢查：不同版本不能連線。版本十進位遞增（v2.5.0：射擊輕微槍口上仰後座，連發累積、停火回復，開鏡些微上仰不晃動）
+var GAME_VERSION="2.5.1"; // 連線版本檢查：不同版本不能連線。版本十進位遞增（v2.5.1：槍枝模型仿真實槍修正、F1隨機配裝、死亡/半場手榴彈清空、樓頂掩體跳蹲可上）
 /* ================= 武器資料 ================= */
 var WEAPONS={
   knife:{name:"蝴蝶刀",slot:3,dmg:45,rate:0.42,mag:0,reserve:0,reload:0,spread:0,recoil:0,auto:false,price:0,speed:1.1,kind:"knife",desc:"左鍵輕揮 · 右鍵重刺"},
@@ -7541,14 +7541,16 @@ function addBox(cx,cz,w,d,h,mat,y0,flags){
   /* 高牆（h>=4.2）與高處樓板/屋頂/門楣（y0>=2.85）一律視為建築結構：
      跳躍不能靠「接近頂面就放行」的掩體邏輯翻牆出地圖、也不能吸附穿過屋頂。
      掩體/箱子/沙包/平台（矮）維持可跳上。樓梯除外（要能走上）。 */
-  var isStructural=!!((flags&&flags.structural)||
+  /* flags.cover=屋頂掩體（女兒牆/木箱/沙包/水塔）：雖在高處但要能跳+蹲上去站，
+     不能標 structural，否則跳蹲放行邏輯不適用、掩體永遠跳不上去 */
+  var isStructural=!((flags&&flags.cover))&&!!((flags&&flags.structural)||
     (mat!=="stairs"&&((y0<0.01&&h>=4.2)||y0>=2.85)));
   colliders.push({minX:cx-w/2,maxX:cx+w/2,minZ:cz-d/2,maxZ:cz+d/2,minY:y0,maxY:y0+h,
     mat:typeof mat==="string"?mat:"wall",structural:isStructural,
-    window:!!(flags&&flags.window)});
+    window:!!(flags&&flags.window),cover:!!(flags&&flags.cover)});
   return m;
 }
-function addCrate(cx,cz,size,y0){return addBox(cx,cz,size,size,size,"crate",y0||0);}
+function addCrate(cx,cz,size,y0,flags){return addBox(cx,cz,size,size,size,"crate",y0||0,flags);}
 function addBarrel(cx,cz){
   if(mapBuildScale!==1){cx*=mapBuildScale;cz*=mapBuildScale;}
   var m=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,1.1,14),
@@ -7650,17 +7652,17 @@ function addRoofCover(cx,cz,w,d,h){
   var top=h+0.35,ex=w/2+0.4,ez=d/2+0.4;
   var lx=Math.min(2.6,w*0.32),lz=Math.min(2.6,d*0.32),ph=1.05,pt=0.34;
   [1,-1].forEach(function(sx){[1,-1].forEach(function(sz){
-    addBox(cx+sx*(ex-lx/2),cz+sz*(ez-pt/2),lx,pt,ph,"wall2",top);
-    addBox(cx+sx*(ex-pt/2),cz+sz*(ez-(lz+pt)/2),pt,lz-pt,ph,"wall2",top); // 轉角不重疊共面
+    addBox(cx+sx*(ex-lx/2),cz+sz*(ez-pt/2),lx,pt,ph,"wall2",top,{cover:true});
+    addBox(cx+sx*(ex-pt/2),cz+sz*(ez-(lz+pt)/2),pt,lz-pt,ph,"wall2",top,{cover:true}); // 轉角不重疊共面
   });});
   if(w>=8&&d>=8){
-    addCrate(cx-w*0.27,cz-d*0.24,1.45,top);
-    addCrate(cx+w*0.27,cz+d*0.24,1.45,top);
-    addBox(cx+w*0.26,cz-d*0.26,2.6,0.55,1.12,"accent",top);
-    addBox(cx-w*0.26,cz+d*0.26,0.55,2.6,1.12,"accent",top);
+    addCrate(cx-w*0.27,cz-d*0.24,1.45,top,{cover:true});
+    addCrate(cx+w*0.27,cz+d*0.24,1.45,top,{cover:true});
+    addBox(cx+w*0.26,cz-d*0.26,2.6,0.55,1.12,"accent",top,{cover:true});
+    addBox(cx-w*0.26,cz+d*0.26,0.55,2.6,1.12,"accent",top,{cover:true});
   }else if(w>=6||d>=6){
-    addCrate(cx-w*0.22,cz,1.35,top);
-    addBox(cx+w*0.22,cz,0.55,2.2,1.12,"accent",top);
+    addCrate(cx-w*0.22,cz,1.35,top,{cover:true});
+    addBox(cx+w*0.22,cz,0.55,2.2,1.12,"accent",top,{cover:true});
   }
 }
 /* 可進入建築：中空房屋（門口/窗戶開口、室內隔間、樓梯上二樓、
@@ -8677,7 +8679,7 @@ var MAPS={
       // 屋頂水塔 + 冷氣室外機（台北屋頂密度感，裝飾）
       [[-21,34,8],[-9.25,14,10],[9.25,-6,9.5],[21,-26,10],[-36,-6,9.5],[36,14,9],
        [9.25,34,9],[-21,-26,8.5],[36,-26,9.5],[-36,34,9]].forEach(function(rf){
-        addBox(rf[0]-1.6,rf[1]-2,1.7,1.7,1.5,"metal",rf[2]+0.35); // 屋頂水塔有碰撞
+        addBox(rf[0]-1.6,rf[1]-2,1.7,1.7,1.5,"metal",rf[2]+0.35,{cover:true}); // 屋頂水塔（跳蹲可上）
         addBox(rf[0]+1.8,rf[1]+2.2,1.1,0.7,0.8,"metal",rf[2]+0.35);
         addBox(rf[0]+0.4,rf[1]-3.4,1.1,0.7,0.8,"metal",rf[2]+0.35);
       });
@@ -9973,6 +9975,18 @@ function groundHeightAt(x,z,feetY,strictFeet,prevFeet){
     }}
   return g;
 }
+/* 可攀爬邊緣：跳+蹲貼近掩體（女兒牆/木箱/沙包，非結構、高<=1.6）時，
+   腳底離頂面 0.62 內就攀上去站立；薄女兒牆不會一跳就跨過去落不到頂。
+   房子結構（牆/窗台/屋頂板）不在此列，不能靠攀爬穿牆出地圖。 */
+function coverTopAt(x,z,feetY){
+  var g=0,list=gridQuery(x,z,x,z,_gqGround);
+  for(var i=0;i<list.length;i++){var c=list[i];
+    if(c.structural||c.maxY-c.minY>1.6)continue;
+    if(x>c.minX-0.24&&x<c.maxX+0.24&&z>c.minZ-0.24&&z<c.maxZ+0.24&&
+       c.maxY>=feetY-0.45&&c.maxY<=feetY+0.62&&c.maxY>g)g=c.maxY;
+  }
+  return g;
+}
 /* 屍體落地高度：腳下最高的可站立頂面（不超過死亡高度+0.55 踏步容許，
    屋頂/天花板在頭上不會把屍體吸上去；跳躍/梯子/翻窗中死亡也找得到地面，
    不會穿過二樓樓板掉到樓下）。 */
@@ -10691,8 +10705,8 @@ var texWood=makeTex(function(ctx,s){
   speckle(ctx,s,["#7a4c26","#9a6838"],300,2);
 },256,1,1);
 var texPolymer=makeTex(function(ctx,s){
-  ctx.fillStyle="#3d4045";ctx.fillRect(0,0,s,s);
-  speckle(ctx,s,["#2e3136","#4a4e54","#555a61"],4200,2);
+  ctx.fillStyle="#585d64";ctx.fillRect(0,0,s,s);
+  speckle(ctx,s,["#454a51","#666c74","#767c85"],4200,2);
   ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=1;
   for(var i=0;i<s;i+=10){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,s);ctx.stroke();}
 },256,2,2);
@@ -10704,7 +10718,7 @@ var texCamo=makeTex(function(ctx,s){
   speckle(ctx,s,["#333a28","#666c4e"],900,2);
 },256,1,1);
 var texBrushed=makeTex(function(ctx,s){
-  ctx.fillStyle="#5a6068";ctx.fillRect(0,0,s,s);
+  ctx.fillStyle="#7d848e";ctx.fillRect(0,0,s,s);
   for(var i=0;i<340;i++){ctx.strokeStyle="rgba("+(120+Math.random()*80|0)+","+
       (125+Math.random()*80|0)+","+(135+Math.random()*80|0)+","+(0.05+Math.random()*0.12)+")";
     ctx.lineWidth=1;var y=Math.random()*s;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(s,y+rand(-2,2));ctx.stroke();}
@@ -10720,21 +10734,21 @@ var texGlove=makeTex(function(ctx,s){
   ctx.beginPath();ctx.moveTo(0,s*0.72);ctx.lineTo(s,s*0.72);ctx.stroke();
 },256,2,2);
 var MUZZLE_POS={glock:[0.045,-0.22],usp:[0.045,-0.38],p228:[0.045,-0.2],deagle:[0.045,-0.26],
-  fiveseven:[0.045,-0.24],elite:[0.045,-0.22],m3:[0.05,-0.78],xm1014:[0.05,-0.72],
+  fiveseven:[0.045,-0.24],elite:[0.045,-0.22],m3:[0.05,-0.78],xm1014:[0.05,-0.79],
   tmp:[0.04,-0.58],mac10:[0.04,-0.42],mp5:[0.035,-0.63],ump:[0.04,-0.6],p90:[0.045,-0.55],
   galil:[0.04,-0.74],famas:[0.045,-0.62],ak47:[0.045,-0.8],m4a1:[0.04,-0.78],
   sg552:[0.045,-0.72],aug:[0.045,-0.66],scout:[0.055,-0.86],awp:[0.065,-1.0],
   sg550:[0.055,-0.88],g3sg1:[0.055,-0.9],m249:[0.05,-0.84],mg3:[0.045,-0.92],
-  cz75:[0.045,-0.23],anaconda:[0.05,-0.3],spas12:[0.05,-0.82],usas12:[0.05,-0.76],
-  mp7:[0.04,-0.52],bizon:[0.04,-0.62],scar:[0.045,-0.8],an94:[0.045,-0.82],xm8:[0.045,-0.7],
-  svd:[0.055,-0.92],barrett:[0.07,-1.08],m60:[0.05,-0.86],tec9:[0.045,-0.3],python:[0.05,-0.32],aa12:[0.05,-0.78],m1887:[0.05,-0.8],shininghunter:[0.05,-0.88],vector:[0.04,-0.5],thompson:[0.045,-0.66],hk416:[0.04,-0.78],tavor:[0.045,-0.66],kar98:[0.055,-0.95],intervention:[0.065,-1.02],rpk:[0.045,-0.88],minigun:[0.05,-0.82],
-  rpg7:[0.02,-0.95],m32:[0.04,-0.8],
-  p250:[0.045,-0.22],r8:[0.05,-0.34],nova:[0.05,-0.8],sawedoff:[0.05,-0.52],mp9:[0.04,-0.5],spectre:[0.04,-0.62],m4a4:[0.04,-0.78],ak12:[0.045,-0.82],m110:[0.055,-0.9],vss:[0.05,-0.78],negev:[0.05,-0.86],pkp:[0.05,-0.9],
-  at4:[0.03,-0.92],crossbow:[0.04,-0.8],
-  m9:[0.045,-0.24],m1911:[0.045,-0.25],p226:[0.045,-0.24],welrod:[0.04,-0.42],
-  r870:[0.05,-0.8],mossberg500:[0.05,-0.8],uzi:[0.04,-0.44],ppsh41:[0.04,-0.68],hk53:[0.04,-0.58],
+  cz75:[0.045,-0.23],anaconda:[0.05,-0.38],spas12:[0.05,-0.82],usas12:[0.05,-0.76],
+  mp7:[0.04,-0.48],bizon:[0.04,-0.72],scar:[0.045,-0.8],an94:[0.045,-0.82],xm8:[0.045,-0.7],
+  svd:[0.055,-0.92],barrett:[0.07,-1.08],m60:[0.05,-0.86],tec9:[0.045,-0.3],python:[0.05,-0.4],aa12:[0.05,-0.73],m1887:[0.05,-0.72],shininghunter:[0.05,-0.8],vector:[0.04,-0.5],thompson:[0.045,-0.66],hk416:[0.04,-0.84],tavor:[0.045,-0.7],kar98:[0.055,-0.88],intervention:[0.065,-1.02],rpk:[0.045,-0.94],minigun:[0.05,-0.82],
+  rpg7:[0.02,-1.03],m32:[0.04,-0.8],
+  p250:[0.045,-0.22],r8:[0.05,-0.46],nova:[0.05,-0.8],sawedoff:[0.05,-0.42],mp9:[0.04,-0.44],spectre:[0.04,-0.55],m4a4:[0.04,-0.82],ak12:[0.045,-0.87],m110:[0.055,-0.9],vss:[0.05,-0.66],negev:[0.05,-0.8],pkp:[0.05,-0.9],
+  at4:[0.03,-0.61],crossbow:[0.04,-0.64],
+  m9:[0.045,-0.24],m1911:[0.045,-0.25],p226:[0.045,-0.24],welrod:[0.04,-0.51],
+  r870:[0.05,-0.8],mossberg500:[0.05,-0.8],uzi:[0.04,-0.44],ppsh41:[0.04,-0.62],hk53:[0.04,-0.44],
   m16a1:[0.04,-0.82],car15:[0.04,-0.66],garand:[0.045,-0.86],sig716:[0.045,-0.82],
-  blaser:[0.06,-0.98],tac50:[0.06,-1.06],lamg:[0.05,-0.88],m1919:[0.05,-0.9],m203gl:[0.04,-0.62],soulsaw:[0.05,-0.72],
+  blaser:[0.06,-0.9],tac50:[0.06,-1.06],lamg:[0.05,-0.81],m1919:[0.05,-0.75],m203gl:[0.04,-0.62],soulsaw:[0.05,-0.83],
   knife:[0,-0.34],claw:[0,-0.3],grenade:[0,0]};
 function buildGunMesh(wid,scale,attach){
   if(wid==="claw"){var cg=new THREE.Group();cg.userData.parts={};return cg;}
@@ -10742,8 +10756,8 @@ function buildGunMesh(wid,scale,attach){
   if(kindMap[wid])wid=kindMap[wid];
   var g=new THREE.Group();
   if(!window.__gunMats)window.__gunMats={
-    steel:new THREE.MeshStandardMaterial({map:texBrushed,color:0x9aa0a8,roughness:0.34,metalness:0.82}),
-    polymer:new THREE.MeshStandardMaterial({map:texPolymer,color:0xb8bcc0,roughness:0.78,metalness:0.08}),
+    steel:new THREE.MeshStandardMaterial({map:texBrushed,color:0xc4c9d1,roughness:0.34,metalness:0.82}),
+    polymer:new THREE.MeshStandardMaterial({map:texPolymer,color:0xd6d9dd,roughness:0.78,metalness:0.08}),
     olive:new THREE.MeshStandardMaterial({map:texCamo,color:0xcacfc0,roughness:0.8,metalness:0.05}),
     wood:new THREE.MeshStandardMaterial({map:texWood,roughness:0.66}),
     bladeSteel:new THREE.MeshStandardMaterial({color:0xe8edf4,roughness:0.18,metalness:0.55,emissive:0x2a3138,emissiveIntensity:0.55}),
@@ -10757,11 +10771,11 @@ function buildGunMesh(wid,scale,attach){
   var tan=window.__gunMats.tan,od=window.__gunMats.od,blued=window.__gunMats.blued,
       chrome=window.__gunMats.chrome,bronze=window.__gunMats.bronze;
   var steel=window.__gunMats.steel,
-      park=mat(0x2e3230,0.48,0.6),
+      park=mat(0x42484f,0.46,0.62),
       polymer=window.__gunMats.polymer,
       olive=window.__gunMats.olive,
       wood=window.__gunMats.wood,
-      bakelite=mat(0x8a4a26,0.55,0.05),rubber=mat(0x17181a,0.92),
+      bakelite=mat(0xa05a2c,0.52,0.05),rubber=mat(0x383b40,0.92),
       bladeSteel=window.__gunMats.bladeSteel,
       brass=mat(0xc9a24a,0.3,0.85),
       lens=window.__gunMats.lens;
@@ -10791,42 +10805,59 @@ function buildGunMesh(wid,scale,attach){
     for(var i=0;i<n;i++)B(w||0.052,0.014,0.018,0,y,z0+i*(step||0.042),steel);
   }
   function grip(x,y,z,m,len){
-    var gr=B(0.046,len||0.15,0.062,x,y,z,m||polymer,0.32);
-    B(0.05,0.018,0.07,x,y-(len||0.15)/2-0.005,z+0.026,rubber,0.32);
-    for(var i=0;i<4;i++) // 握把防滑紋
-      B(0.049,0.008,0.012,x,y-0.03-i*0.028,z-0.024+i*0.009,rubber,0.32);
+    // 真槍握把後傾：上端靠前、下端靠後（rotation.x 為負），上窄下寬微收
+    var L=len||0.15,rake=-0.30;
+    var gr=B(0.044,L*0.62,0.056,x,y+L*0.17,z-0.008,m||polymer,rake);
+    B(0.047,L*0.55,0.062,x,y-L*0.24,z+0.013,m||polymer,rake);
+    B(0.05,0.016,0.07,x,y-L/2-0.002,z+0.024,rubber,rake); // 底蓋貼齊握把底
+    for(var i=0;i<4;i++) // 前緣指槽防滑紋（沿握把前緣排）
+      B(0.048,0.009,0.014,x,y+0.018-i*0.03,z-0.033+i*0.009,rubber,rake);
+    B(0.048,0.05,0.02,x,y+L*0.36,z+0.026,m||polymer,rake-0.25); // 海狸尾/虎口托
     return gr;
   }
   function triggerGuard(x,y,z){
-    B(0.014,0.012,0.11,x,y-0.045,z,steel);
-    B(0.014,0.05,0.012,x,y-0.022,z-0.05,steel);
-    B(0.01,0.045,0.014,x,y-0.02,z+0.012,steel,0.3);
+    // 圓弧扳機護圈：前柱微斜、底弧三段、扳機葉片後彎
+    B(0.013,0.05,0.014,x,y-0.02,z-0.052,steel,-0.18);
+    B(0.013,0.012,0.055,x,y-0.047,z-0.028,steel,0.1);
+    B(0.013,0.012,0.06,x,y-0.05,z+0.02,steel,-0.06);
+    B(0.009,0.042,0.013,x,y-0.02,z+0.008,park,-0.38); // 扳機
+    B(0.011,0.03,0.012,x,y-0.032,z+0.052,steel,0.35);
   }
   function curvedMag(x,y,z,m,segLen,curve){
+    // 真彈匣：三段連續彎曲，越往下越往槍口方向（-z）彎，段段相接不漂移。
+    // curve 參數 0.04(直)~0.34(AK 大彎) 換算成總前彎量與每段傾角。
     var mag=new THREE.Group();mag.position.set(x,y,z);g.add(mag);
+    var bend=curve*0.34,tilt=curve*0.85,cy=0.012,cz=0;
     for(var i=0;i<3;i++){
-      var sgm=box(mag,0.04,segLen,0.062,0,-segLen*(i+0.5)+0.01,-curve*i*i*0.55,m);
-      sgm.rotation.x=-curve*i*0.55;
-      for(var r=0;r<2;r++) // 彈匣加強肋
-        box(mag,0.044,0.009,0.066,0,-segLen*(i+0.28+r*0.42)+0.01,
-            -curve*i*i*0.55-curve*r*0.02,m,-curve*i*0.55);
+      var ang=tilt*(i/2); // 上段近直、下段最斜
+      var dy=-Math.cos(ang)*segLen,dz=-Math.sin(ang)*segLen;
+      var sgm=box(mag,0.038,segLen+0.012,0.068,0,cy+dy/2,cz+dz/2,m);
+      sgm.rotation.x=ang;
+      for(var r=0;r<2;r++){ // 加強肋貼在段身上
+        var t=0.3+r*0.42,rib=box(mag,0.042,0.009,0.072,0,cy+dy*t,cz+dz*t,m);
+        rib.rotation.x=ang;
+      }
+      cy+=dy;cz+=dz;
     }
-    box(mag,0.046,0.02,0.075,0,-segLen*3-0.005,-curve*2.2,steel,-curve*1.1);
+    var base=box(mag,0.044,0.018,0.078,0,cy-0.004,cz-0.004,steel); // 底板貼齊末段
+    base.rotation.x=tilt;
     parts.mag=mag;return mag;
   }
   function frontPost(x,y,z,h){
-    B(0.011,h||0.07,0.011,x,y+(h||0.07)/2,z,steel);
-    var dot=new THREE.Mesh(new THREE.SphereGeometry(0.006,8,6),
+    var H=h||0.07;
+    B(0.03,0.02,0.035,x,y+0.008,z,steel); // 準星座
+    B(0.009,H,0.009,x,y+H/2+0.01,z,steel);
+    var dot=new THREE.Mesh(new THREE.SphereGeometry(0.005,8,6),
       new THREE.MeshBasicMaterial({color:0x7dff8a}));
-    dot.position.set(x,y+(h||0.07),z+0.008);g.add(dot);
-    B(0.012,0.055,0.01,x-0.026,y+0.028,z,steel,0,0,0.18); // 護耳
-    B(0.012,0.055,0.01,x+0.026,y+0.028,z,steel,0,0,-0.18);
+    dot.position.set(x,y+H+0.008,z+0.007);g.add(dot);
+    B(0.01,H*0.82,0.012,x-0.024,y+H*0.42,z,steel,0,0,0.14); // 護耳
+    B(0.01,H*0.82,0.012,x+0.024,y+H*0.42,z,steel,0,0,-0.14);
   }
   function sling(z0,z1,y){
     var curve=new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.035,y,z0),new THREE.Vector3(-0.075,y-0.17,(z0+z1)/2),
+      new THREE.Vector3(-0.035,y,z0),new THREE.Vector3(-0.07,y-0.095,(z0+z1)/2),
       new THREE.Vector3(-0.035,y-0.03,z1)]);
-    var tube=new THREE.Mesh(new THREE.TubeGeometry(curve,14,0.009,6),mat(0x3a3f30,0.9));
+    var tube=new THREE.Mesh(new THREE.TubeGeometry(curve,14,0.0065,6),mat(0x3a3f30,0.9));
     tube.castShadow=true;g.add(tube);
   }
   function scopeTube(y,z,len,r){
@@ -10841,8 +10872,17 @@ function buildGunMesh(wid,scale,attach){
     B(0.028,0.045,0.035,0,y-(r||0.03)-0.02,z+0.07,steel);
   }
   function stockWood(z,len,h,m){
-    B(0.052,h||0.11,len,0,-0.015,z,m||wood,0.08);
-    B(0.056,(h||0.11)+0.03,0.025,0,-0.035,z+len/2,rubber,0.08);
+    // 槍托側面輪廓擠出：托腮線微降、托底高、握頸收窄（不再是長方磚）
+    var H=h||0.11,sh=new THREE.Shape();
+    sh.moveTo(0,0.035);sh.lineTo(len*0.55,0.028);sh.lineTo(len,0.012);
+    sh.lineTo(len,-H-0.035);sh.lineTo(len*0.62,-H+0.01);
+    sh.quadraticCurveTo(len*0.3,-H*0.55,len*0.12,-0.045);
+    sh.lineTo(0,-0.04);sh.lineTo(0,0.035);
+    var stk=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,
+      {depth:0.048,bevelEnabled:true,bevelThickness:0.004,bevelSize:0.004,bevelSegments:1,steps:1}),m||wood);
+    stk.rotation.y=-Math.PI/2;stk.position.set(0.024,0,z-len/2);
+    stk.castShadow=true;g.add(stk);
+    B(0.056,H+0.055,0.022,0,-H/2-0.008,z+len/2+0.004,rubber,0.03); // 托底板
   }
   function buildDualPistols(){
     function one(side){
@@ -10854,12 +10894,13 @@ function buildGunMesh(wid,scale,attach){
       box(slide,0.012,0.028,0.012,0,0.055,-0.145,steel);
       box(slide,0.04,0.026,0.02,0,0.052,0.085,steel);
       box(pg,0.044,0.042,0.21,0,-0.005,-0.05,park);
-      var gr=box(pg,0.045,0.15,0.06,0,-0.105,0.045,wood);gr.rotation.x=0.32;
-      for(var j=0;j<3;j++)box(pg,0.048,0.008,0.012,0,-0.07-j*0.035,0.02+j*0.011,rubber);
-      box(pg,0.014,0.012,0.1,0,-0.075,-0.045,steel);
-      var mag=new THREE.Group();mag.position.set(0,-0.16,0.075);pg.add(mag);
-      box(mag,0.038,0.05,0.052,0,0,0,steel,0.32);
-      box(mag,0.044,0.016,0.06,0,-0.026,0.009,rubber,0.32);
+      var gr=box(pg,0.045,0.15,0.06,0,-0.105,0.045,wood);gr.rotation.x=-0.3;
+      var gr2=box(pg,0.048,0.09,0.064,0,-0.14,0.06,wood);gr2.rotation.x=-0.3;
+      box(pg,0.013,0.05,0.014,0,-0.055,-0.095,steel,-0.18);
+      box(pg,0.013,0.012,0.1,0,-0.082,-0.045,steel);
+      var mag=new THREE.Group();mag.position.set(0,-0.172,0.066);pg.add(mag);
+      var dm1=box(mag,0.038,0.045,0.052,0,0.012,-0.004,steel);dm1.rotation.x=-0.3;
+      var dm2=box(mag,0.045,0.016,0.062,0,-0.012,0.004,rubber);dm2.rotation.x=-0.3;
       return {slide:slide,mag:mag,group:pg};
     }
     var R=one(1),L=one(-1);
@@ -11180,13 +11221,16 @@ function buildGunMesh(wid,scale,attach){
       rd.position.set(dx,slideH/2+0.024,0.096);slide.add(rd);});
     box(slide,0.03,0.018,0.05,0.026,0.01,0.0,rubber); // 拋殼口
     parts.slide=slide;
-    B(0.046,0.045,slideLen*0.82,0,-0.005,-0.05,wid==="glock"?polymer:park);
-    B(0.048,0.03,0.06,0,0.012,0.1,park,-0.35); // 海狸尾
+    B(0.044,0.042,slideLen*0.82,0,-0.008,-0.05,wid==="glock"?polymer:park); // 槍身/防塵蓋
+    B(0.04,0.03,0.07,0,-0.02,-0.05-slideLen*0.32,wid==="glock"?polymer:park); // 前段收窄
+    if(wid!=="glock")B(0.042,0.026,0.055,0,0.008,0.1,park,-0.3); // 海狸尾（Glock 無）
+    C(0.011,0.03,0,0.045,-0.08-slideLen/2,steel); // 外露槍管口
+    bore(0,0.045,-0.096-slideLen/2,0.008);
     screw(0.026,-0.01,0.02);screw(0.026,-0.005,-0.09);
     B(0.012,0.02,0.045,0.028,0.005,0.055,steel,0,0,-0.4); // 滑套釋放桿
     if(wid==="usp"){
-      C(0.026,0.17,0,0.045,-0.28,park);
-      for(var ui=0;ui<4;ui++)C(0.0285,0.012,0,0.045,-0.225-ui*0.038,steel);
+      C(0.024,0.17,0,0.045,-0.28,park);
+      for(var ui=0;ui<4;ui++)C(0.026,0.01,0,0.045,-0.225-ui*0.038,steel);
       bore(0,0.045,-0.368,0.011);
       B(0.02,0.035,0.03,0,0.02,0.105,steel,-0.5);
     }
@@ -11198,22 +11242,22 @@ function buildGunMesh(wid,scale,attach){
     if(wid==="fiveseven"){rail(-0.052,-0.2,4,0.035,0.034);
       B(0.05,0.03,0.1,0,0.005,-0.17,polymer);} // 聚合物槍身前段
     grip(0,-0.105,0.045,wid==="glock"||wid==="fiveseven"?polymer:(wid==="p228"?wood:rubber),big?0.16:0.15);
-    B(0.04,0.1,0.012,-0.026,-0.1,0.05,rubber,0.32);
-    B(0.04,0.1,0.012,0.026,-0.1,0.05,rubber,0.32);
+    B(0.01,0.1,0.052,-0.025,-0.105,0.052,rubber,-0.3); // 握把側片貼合
+    B(0.01,0.1,0.052,0.025,-0.105,0.052,rubber,-0.3);
     if(wid==="glock")for(var fg=0;fg<3;fg++)
-      B(0.046,0.014,0.014,0,-0.075-fg*0.04,0.008+fg*0.013,polymer,0.32); // 指槽
-    triggerGuard(0,-0.03,-0.045);
-    parts.mag=new THREE.Group();parts.mag.position.set(0,-0.16,0.075);g.add(parts.mag);
-    box(parts.mag,0.04,0.05,0.055,0,0,0,steel,0.32);
-    box(parts.mag,0.046,0.016,0.064,0,-0.026,0.009,rubber,0.32);
+      B(0.046,0.013,0.013,0,-0.07-fg*0.038,0.002+fg*0.012,polymer,-0.3); // 指槽
+    triggerGuard(0,-0.032,-0.045);
+    parts.mag=new THREE.Group();parts.mag.position.set(0,-0.172,0.066);g.add(parts.mag);
+    var pm1=box(parts.mag,0.038,0.045,0.052,0,0.012,-0.004,steel);pm1.rotation.x=-0.3;
+    var pm2=box(parts.mag,0.047,0.016,0.066,0,-0.012,0.004,rubber);pm2.rotation.x=-0.3; // 彈匣底板貼齊握把底
   }else if(wid==="mp5"){
     C(0.034,0.42,0,0.035,-0.12,park);
     B(0.055,0.075,0.3,0,-0.01,-0.02,park);
     B(0.058,0.05,0.16,0,0.045,0.06,steel); // 上機匣
     rail(0.078,-0.02,4,0.045);
     for(var hi=0;hi<5;hi++)C(0.041,0.018,0,0.02,-0.2-hi*0.045,rubber);
-    C(0.033,0.2,0,0.035,-0.5,park);
-    for(var mi2=0;mi2<3;mi2++)C(0.0355,0.014,0,0.035,-0.45-mi2*0.055,steel);
+    C(0.028,0.2,0,0.035,-0.5,park); // 消音器（SD 比例）
+    for(var mi2=0;mi2<3;mi2++)C(0.03,0.012,0,0.035,-0.45-mi2*0.055,steel);
     bore(0,0.035,-0.603,0.012);
     var rearSight=new THREE.Mesh(new THREE.TorusGeometry(0.028,0.008,8,20),steel);
     rearSight.position.set(0,0.095,0.08);g.add(rearSight);
@@ -11228,32 +11272,33 @@ function buildGunMesh(wid,scale,attach){
     B(0.012,0.03,0.05,0.034,0.0,0.05,steel,0,0,0.6);
     screw(0.03,0.01,-0.05);screw(0.03,-0.02,0.1);
     B(0.014,0.014,0.2,-0.032,0.03,0.2,steel);B(0.014,0.014,0.2,0.032,0.03,0.2,steel);
-    B(0.07,0.11,0.03,0,0.0,0.31,rubber);
-    B(0.06,0.05,0.05,0,0.045,0.16,park); // 托桿座
+    B(0.062,0.13,0.028,0,-0.02,0.32,rubber); // 伸縮托底板
+    B(0.05,0.06,0.06,0,0.02,0.17,park); // 托桿座
     parts.bolt=B(0.05,0.03,0.05,0.04,0.06,-0.24,steel);
     sling(-0.34,0.28,-0.02);
   }else if(wid==="ak47"){
-    B(0.055,0.095,0.42,0,0.01,-0.02,steel);
-    B(0.05,0.03,0.4,0,0.07,-0.02,park);
-    B(0.057,0.02,0.3,0,-0.045,-0.02,steel); // 下機匣加強
+    B(0.052,0.082,0.42,0,0.008,-0.02,steel); // 機匣
+    B(0.048,0.026,0.4,0,0.06,-0.02,park); // 機匣蓋微弧
+    B(0.054,0.018,0.3,0,-0.04,-0.02,steel); // 下機匣加強
+    B(0.056,0.05,0.09,0,-0.015,-0.13,steel,-0.12); // 彈匣井
     for(var rv=0;rv<5;rv++)screw(0.029,0.02,-0.18+rv*0.09,0.006); // 鉚釘
-    B(0.052,0.075,0.24,0,0.0,-0.34,wood);
-    B(0.046,0.04,0.22,0,0.062,-0.34,wood); // 上護木
+    B(0.054,0.062,0.24,0,-0.004,-0.34,wood); // 下護木
+    B(0.046,0.034,0.22,0,0.052,-0.34,wood); // 上護木
+    B(0.056,0.02,0.03,0,0.0,-0.225,steel); // 護木固定環
     for(var wh=0;wh<3;wh++)B(0.054,0.012,0.03,0,-0.01,-0.27-wh*0.07,rubber); // 護木散熱槽
-    C(0.016,0.26,0,0.075,-0.36,steel);
+    C(0.015,0.26,0,0.068,-0.36,steel); // 導氣管
     B(0.04,0.07,0.045,0,0.045,-0.47,steel); // 導氣座
     C(0.013,0.3,0,0.035,-0.58,steel);
-    var brake=C(0.021,0.07,0,0.045,-0.75,steel);brake.rotation.x=Math.PI/2-0.22;
-    bore(0,0.052,-0.782,0.011);
+    var brake=C(0.02,0.07,0,0.035,-0.75,steel);brake.rotation.x=Math.PI/2-0.18; // 斜口制退器對齊槍管軸
+    bore(0,0.042,-0.782,0.011);
     C(0.005,0.34,0,-0.005,-0.55,steel);
-    frontPost(0,0.05,-0.66,0.085);
+    frontPost(0,0.045,-0.66,0.075);
     B(0.04,0.035,0.03,0,0.095,0.14,steel);
     B(0.012,0.012,0.09,0,0.105,0.1,steel,0.25); // 照門表尺
     curvedMag(0,-0.04,-0.12,bakelite,0.085,0.34);
     grip(0,-0.115,0.1,wood,0.14);
     triggerGuard(0,-0.045,0.02);
-    B(0.05,0.1,0.3,0,-0.01,0.32,wood,0.1);
-    B(0.054,0.13,0.025,0,-0.03,0.47,steel,0.1);
+    stockWood(0.33,0.3,0.1,wood); // 木托輪廓（托腮線/握頸）
     screw(0.028,0.0,0.44,0.006);screw(0.028,-0.06,0.45,0.006);
     B(0.01,0.025,0.16,0.033,0.03,0.02,steel,0.15); // 保險/選擇桿
     B(0.03,0.035,0.07,0.03,0.045,-0.08,rubber); // 拋殼口
@@ -11261,9 +11306,10 @@ function buildGunMesh(wid,scale,attach){
     sling(-0.42,0.42,-0.03);
   }else if(wid==="m4a1"){
     B(0.055,0.09,0.4,0,0.01,-0.02,park);
-    B(0.045,0.055,0.3,0,0.095,-0.03,park); // 提把
-    B(0.02,0.03,0.24,0,0.082,-0.03,rubber); // 提把通道
-    rail(0.13,-0.16,7,0.042);
+    B(0.02,0.045,0.05,0,0.085,0.1,park); // 提把後柱
+    B(0.02,0.045,0.05,0,0.085,-0.16,park); // 提把前柱
+    B(0.042,0.028,0.32,0,0.115,-0.03,park); // 提把頂（中空通道）
+    rail(0.135,-0.16,7,0.042);
     B(0.04,0.04,0.03,0,0.1,0.15,steel);
     var rearAp=new THREE.Mesh(new THREE.TorusGeometry(0.016,0.006,8,16),steel);
     rearAp.position.set(0,0.115,0.13);g.add(rearAp);
@@ -11283,18 +11329,19 @@ function buildGunMesh(wid,scale,attach){
     B(0.05,0.07,0.09,0,-0.02,-0.1,park,0.12); // 彈匣井
     grip(0,-0.115,0.09,polymer,0.14);
     triggerGuard(0,-0.045,0.015);
-    C(0.02,0.2,0,0.03,0.28,park);
-    B(0.055,0.12,0.22,0,-0.02,0.4,polymer,0.06);
-    B(0.06,0.15,0.025,0,-0.04,0.51,rubber,0.06);
+    C(0.019,0.2,0,0.028,0.28,park); // 緩衝管
+    stockWood(0.4,0.24,0.1,polymer); // 伸縮托輪廓
+    B(0.03,0.025,0.1,0,0.045,0.34,park); // 托腮/調整座
     B(0.03,0.02,0.09,0,-0.095,0.38,steel,0.2); // 托調整桿
     parts.bolt=B(0.06,0.025,0.04,0,0.06,0.2,steel);
     B(0.02,0.03,0.04,0.035,0.02,0.12,steel,0,0,-0.5);
     screw(0.029,0.0,0.08);screw(0.029,-0.01,-0.16);
     sling(-0.46,0.46,-0.02);
   }else if(wid==="awp"){
-    B(0.06,0.11,0.62,0,-0.01,0.08,olive);
+    stockWood(0.16,0.52,0.1,olive); // 狙擊托輪廓（前護木收窄、托腮）
+    B(0.052,0.07,0.3,0,-0.005,-0.12,olive); // 前護木
     B(0.065,0.06,0.3,0,0.07,0.22,olive,0.08);
-    B(0.068,0.025,0.26,0,0.105,0.22,rubber,0.08); // 貼腮墊
+    B(0.064,0.022,0.24,0,0.098,0.22,rubber,0.08); // 貼腮墊
     screw(0.036,0.07,0.14,0.007);screw(0.036,0.07,0.3,0.007);
     B(0.07,0.16,0.03,0,-0.03,0.4,rubber,0.08);
     B(0.05,0.05,0.1,0,-0.075,0.3,olive); // 托底握持
@@ -11328,7 +11375,7 @@ function buildGunMesh(wid,scale,attach){
     var knob=new THREE.Mesh(new THREE.SphereGeometry(0.024,14,10),park);
     knob.position.set(0.075,-0.035,0.02);parts.bolt.add(knob);
     C(0.02,0.07,0,0.05,0.05,steel); // 槍機尾
-    curvedMag(0,-0.01,-0.14,steel,0.055,0.08);
+    curvedMag(0,-0.03,-0.14,steel,0.06,0.08); // 彈匣露出護木下方
     grip(0,-0.12,0.14,olive,0.14);
     triggerGuard(0,-0.055,0.05);
     // 兩腳架（收起，含腳掌與彈簧）
@@ -11340,7 +11387,7 @@ function buildGunMesh(wid,scale,attach){
     sling(-0.3,0.36,-0.05);
   }else if(wid==="m3"||wid==="xm1014"){
     var autoSg=wid==="xm1014";
-    B(0.06,0.1,0.42,0,0.0,0.02,park);                       // 機匣
+    B(0.06,0.1,0.46,0,0.0,0.0,park);                        // 機匣（前延接槍管）
     B(0.05,0.03,0.3,0,0.065,0.0,steel);
     rail(0.088,-0.12,4,0.05,0.046);
     C(0.021,0.52,0,0.05,-0.48,steel);                       // 槍管
@@ -11350,7 +11397,7 @@ function buildGunMesh(wid,scale,attach){
     parts.pump=new THREE.Group();parts.pump.position.set(0,-0.01,-0.42);g.add(parts.pump);
     var pumpMat=autoSg?polymer:wood;
     box(parts.pump,0.062,0.062,0.24,0,0,0,pumpMat);
-    for(var pgi=0;pgi<6;pgi++)box(parts.pump,0.066,0.066,0.014,0,0,-0.09+pgi*0.036,rubber);
+    for(var pgi=0;pgi<6;pgi++)box(parts.pump,0.065,0.065,0.01,0,0,-0.09+pgi*0.036,rubber);
     frontPost(0,0.07,-0.68,0.045);
     B(0.032,0.04,0.09,0.032,0.02,-0.05,rubber);             // 拋殼口
     parts.bolt=B(0.04,0.025,0.05,0.04,0.03,-0.02,steel);    // 拉機柄（XM）
@@ -11364,10 +11411,10 @@ function buildGunMesh(wid,scale,attach){
   }else if(wid==="tmp"||wid==="mac10"||wid==="ump"||wid==="p90"){
     if(wid==="tmp"){
       B(0.055,0.09,0.34,0,0.0,-0.02,park);
-      C(0.03,0.3,0,0.035,-0.42,park);                       // 內建消音器
+      C(0.027,0.3,0,0.035,-0.42,park);                      // 內建消音器
       for(var ti=0;ti<4;ti++)C(0.0325,0.014,0,0.035,-0.32-ti*0.07,steel);
       bore(0,0.035,-0.575,0.01);
-      B(0.04,0.05,0.12,0,-0.05,-0.3,polymer);               // 前握把座
+      B(0.042,0.1,0.07,0,-0.06,-0.25,polymer,-0.15);      // 前握把（連機匣下）
       curvedMag(0,-0.04,-0.08,steel,0.07,0.1);
       grip(0,-0.11,0.1,polymer,0.14);triggerGuard(0,-0.045,0.02);
       frontPost(0,0.05,-0.24,0.05);
@@ -11380,8 +11427,8 @@ function buildGunMesh(wid,scale,attach){
       C(0.02,0.2,0,0.04,-0.3,steel);C(0.026,0.06,0,0.04,-0.4,park);
       bore(0,0.04,-0.435,0.012);
       for(var mci=0;mci<4;mci++)B(0.074,0.02,0.03,0,0.02,-0.14+mci*0.07,rubber); // 散熱槽
-      curvedMag(0,-0.05,0.06,steel,0.085,0.04);             // 握把內彈匣
-      B(0.05,0.16,0.07,0,-0.1,0.06,polymer,0.1);
+      curvedMag(0,-0.09,0.06,steel,0.05,0.04);              // 握把內彈匣（只露底段）
+      B(0.05,0.17,0.072,0,-0.11,0.065,polymer,-0.08);       // 握把（彈匣在內）
       triggerGuard(0,-0.05,-0.06);
       frontPost(0,0.08,-0.16,0.04);
       B(0.012,0.012,0.26,-0.035,0.03,0.28,steel);B(0.012,0.012,0.26,0.035,0.03,0.28,steel);
@@ -11397,20 +11444,19 @@ function buildGunMesh(wid,scale,attach){
       curvedMag(0,-0.04,-0.12,polymer,0.09,0.06);           // 長直彈匣
       grip(0,-0.11,0.1,polymer,0.14);triggerGuard(0,-0.045,0.02);
       frontPost(0,0.06,-0.4,0.055);
-      B(0.05,0.1,0.26,0,-0.01,0.3,polymer,0.06);
-      B(0.055,0.13,0.025,0,-0.03,0.44,rubber,0.06);
+      stockWood(0.3,0.27,0.09,polymer); // 折疊托輪廓
       parts.bolt=B(0.04,0.02,0.04,-0.04,0.05,-0.28,steel);
       sling(-0.38,0.4,-0.03);
     }else{ // p90 犢牛式 + 頂部橫置彈匣
       B(0.07,0.12,0.52,0,-0.01,0.02,polymer);
       B(0.06,0.05,0.34,0,0.075,-0.06,park);
-      var topMag=B(0.055,0.035,0.42,0,0.115,-0.08,
+      var topMag=B(0.055,0.035,0.42,0,0.082,-0.08,
         new THREE.MeshStandardMaterial({color:0x8a7a4a,roughness:0.35,metalness:0.1,transparent:true,opacity:0.75}));
       parts.mag=topMag;
-      for(var p9i=0;p9i<8;p9i++)B(0.02,0.012,0.03,0,0.1,-0.24+p9i*0.045,brass); // 可見子彈
-      C(0.015,0.2,0,0.045,-0.42,steel);C(0.021,0.06,0,0.045,-0.53,park);
+      for(var p9i=0;p9i<8;p9i++)B(0.02,0.012,0.03,0,0.07,-0.24+p9i*0.045,brass); // 可見子彈
+      C(0.015,0.3,0,0.045,-0.4,steel);C(0.021,0.06,0,0.045,-0.53,park); // 槍管連機匣
       bore(0,0.045,-0.565,0.01);
-      B(0.055,0.09,0.16,0,-0.09,-0.24,polymer,0.25);       // 前握把
+      B(0.052,0.1,0.09,0,-0.1,-0.22,polymer,-0.2);         // 前握把
       B(0.055,0.11,0.18,0,-0.09,0.16,polymer,-0.15);        // 拇指孔槍托
       B(0.04,0.05,0.08,0,-0.06,0.16,rubber);
       triggerGuard(0,-0.05,0.02);
@@ -11508,7 +11554,7 @@ function buildGunMesh(wid,scale,attach){
     B(0.06,0.04,0.4,0,0.085,-0.04,steel);
     rail(0.115,-0.2,7,0.045);
     B(0.03,0.05,0.16,0,0.13,0.08,steel);                    // 提把
-    C(0.018,0.4,0,0.05,-0.56,steel);
+    C(0.018,0.54,0,0.05,-0.52,steel); // 槍管入機匣
     for(var m2i=0;m2i<5;m2i++)C(0.028,0.03,0,0.05,-0.4-m2i*0.07,park); // 散熱罩
     C(0.024,0.08,0,0.05,-0.8,steel);bore(0,0.05,-0.845,0.013);
     frontPost(0,0.07,-0.68,0.06);
@@ -11537,7 +11583,7 @@ function buildGunMesh(wid,scale,attach){
     B(0.02,0.055,0.035,0,0.105,0.24,steel);                // 後照門座
     B(0.008,0.04,0.008,-0.016,0.115,0.24,steel);
     B(0.008,0.04,0.008,0.016,0.115,0.24,steel);
-    C(0.019,0.5,0,0.045,-0.6,steel);                       // 槍管
+    C(0.019,0.62,0,0.045,-0.56,steel);                      // 槍管入機匣
     for(var m3i=0;m3i<6;m3i++)C(0.033,0.028,0,0.045,-0.42-m3i*0.075,park); // 散熱護套環
     C(0.026,0.42,0,0.045,-0.6,park);                       // 護套筒
     C(0.036,0.1,0,0.045,-0.87,steel);                      // 錐形助退/消焰器
@@ -11576,11 +11622,11 @@ function buildGunMesh(wid,scale,attach){
     screw(0.025,-0.01,0.02);screw(0.025,-0.005,-0.09);
     B(0.012,0.018,0.04,0.027,0.004,0.05,steel,0,0,-0.4);
     grip(0,-0.105,0.045,wood,0.15);
-    B(0.012,0.1,0.055,-0.026,-0.1,0.05,wood,0.32);B(0.012,0.1,0.055,0.026,-0.1,0.05,wood,0.32);
+    B(0.01,0.1,0.052,-0.025,-0.105,0.052,wood,-0.3);B(0.01,0.1,0.052,0.025,-0.105,0.052,wood,-0.3);
     triggerGuard(0,-0.03,-0.045);
-    parts.mag=new THREE.Group();parts.mag.position.set(0,-0.16,0.075);g.add(parts.mag);
-    box(parts.mag,0.04,0.05,0.055,0,0,0,steel,0.32);
-    box(parts.mag,0.046,0.016,0.064,0,-0.026,0.009,bronze,0.32);
+    parts.mag=new THREE.Group();parts.mag.position.set(0,-0.172,0.066);g.add(parts.mag);
+    var cm1=box(parts.mag,0.038,0.045,0.052,0,0.012,-0.004,steel);cm1.rotation.x=-0.3;
+    var cm2=box(parts.mag,0.047,0.016,0.066,0,-0.012,0.004,bronze);cm2.rotation.x=-0.3;
   }else if(wid==="anaconda"){
     // Anaconda 左輪：長槍管 + 頂肋 + 轉輪彈巢 + 木握把
     C(0.021,0.34,0,0.055,-0.2,chrome);                        // 槍管
@@ -11610,8 +11656,9 @@ function buildGunMesh(wid,scale,attach){
     B(0.018,0.045,0.03,0,0.03,0.115,steel,-0.6);              // 擊錘
     screw(0.027,0.0,0.06);screw(0.027,-0.02,-0.03);
     grip(0,-0.1,0.06,wood,0.155);
-    B(0.013,0.105,0.06,-0.027,-0.095,0.062,wood,0.32);
-    B(0.013,0.105,0.06,0.027,-0.095,0.062,wood,0.32);
+    B(0.011,0.105,0.056,-0.026,-0.1,0.066,wood,-0.3);
+    B(0.011,0.105,0.056,0.026,-0.1,0.066,wood,-0.3);
+    B(0.05,0.045,0.07,0,-0.165,0.082,wood,-0.42); // 左輪握把底膨出貼掌
     triggerGuard(0,-0.035,-0.01);
   }else if(wid==="spas12"){
     // SPAS-12：散熱護罩 + 泵動護木 + 骨架折疊托 + 槍托備彈
@@ -11766,7 +11813,9 @@ function buildGunMesh(wid,scale,attach){
     curvedMag(0,-0.04,-0.14,steel,0.07,0.3);
     grip(0,-0.11,0.1,wood,0.14);triggerGuard(0,-0.045,0.02);
     B(0.05,0.06,0.3,0,0.035,0.36,wood,0.06);                  // 骨架托上樑
-    B(0.05,0.05,0.26,0,-0.055,0.34,wood,-0.1);                // 骨架托下樑
+    B(0.05,0.045,0.27,0,-0.05,0.35,wood,-0.08);               // 骨架托下樑
+    B(0.05,0.1,0.04,0,-0.01,0.49,wood);                       // 骨架托後連接
+    B(0.05,0.09,0.04,0,-0.005,0.22,wood);                     // 骨架托前連接（拇指孔）
     B(0.055,0.16,0.03,0,-0.01,0.52,rubber,0.06);
     B(0.045,0.03,0.14,0,0.075,0.36,mat(0x6e5636,0.85),0.06);  // 托腮墊
     parts.bolt=B(0.045,0.025,0.045,0.045,0.035,-0.06,steel);
@@ -11778,7 +11827,7 @@ function buildGunMesh(wid,scale,attach){
     scopeTube(0.155,-0.12,0.3,0.034);
     B(0.025,0.06,0.05,0,0.11,0.16,steel);                     // 提把前座
     B(0.02,0.025,0.22,0,0.145,0.05,steel);                    // 提把
-    C(0.02,0.56,0,0.05,-0.62,steel);
+    C(0.02,0.68,0,0.05,-0.6,steel); // 槍管入機匣
     for(var bai=0;bai<4;bai++)C(0.03,0.035,0,0.05,-0.44-bai*0.09,park); // 散熱環
     C(0.04,0.14,0,0.05,-0.98,blued);                          // 大型制退器
     for(var baj=0;baj<3;baj++)C(0.044,0.02,0,0.05,-0.94-baj*0.045,steel);
@@ -11787,8 +11836,7 @@ function buildGunMesh(wid,scale,attach){
     box(parts.mag,0.055,0.19,0.11,0,-0.08,0,park,0.08);
     box(parts.mag,0.06,0.025,0.12,0,-0.18,0.008,steel,0.08);
     grip(0,-0.12,0.18,polymer,0.15);triggerGuard(0,-0.055,0.08);
-    B(0.06,0.12,0.3,0,-0.005,0.44,polymer,0.04);
-    B(0.065,0.16,0.035,0,-0.04,0.6,rubber,0.04);
+    stockWood(0.44,0.32,0.11,polymer); // 托輪廓
     B(0.05,0.035,0.18,0,0.075,0.42,rubber,0.04);              // 托腮板
     B(0.015,0.015,0.38,-0.05,-0.08,-0.56,steel,0.06,0,0.24);  // 兩腳架
     B(0.015,0.015,0.38,0.05,-0.08,-0.56,steel,0.06,0,-0.24);
@@ -11857,8 +11905,9 @@ function buildGunMesh(wid,scale,attach){
     B(0.04,0.026,0.02,0,0.088,0.09,steel);
     B(0.018,0.045,0.03,0,0.03,0.115,steel,-0.6);
     grip(0,-0.1,0.06,wood,0.155);
-    B(0.013,0.105,0.06,-0.027,-0.095,0.062,wood,0.32);
-    B(0.013,0.105,0.06,0.027,-0.095,0.062,wood,0.32);
+    B(0.011,0.105,0.056,-0.026,-0.1,0.066,wood,-0.3);
+    B(0.011,0.105,0.056,0.026,-0.1,0.066,wood,-0.3);
+    B(0.05,0.045,0.07,0,-0.165,0.082,wood,-0.42); // 左輪握把底膨出貼掌
     triggerGuard(0,-0.035,-0.01);
   }else if(wid==="aa12"){
     // AA-12：大機匣 + 圓彈鼓 + 提把 + 粗槍管
@@ -11977,7 +12026,7 @@ function buildGunMesh(wid,scale,attach){
     parts.bolt=B(0.045,0.025,0.045,0.045,0.03,0.05,steel);
   }else if(wid==="kar98"){
     // Kar98k：全木托 + 栓動拉柄 + 瞄準鏡 + 槍口環
-    stockWood(0.05,0.95,0.1,wood);
+    stockWood(0.1,0.82,0.072,wood); // 全木托（收窄）
     B(0.05,0.07,0.4,0,0.035,-0.05,blued);
     scopeTube(0.115,-0.08,0.26,0.028);
     C(0.016,0.5,0,0.055,-0.62,steel);
@@ -11985,7 +12034,7 @@ function buildGunMesh(wid,scale,attach){
     bore(0,0.055,-0.88,0.012);frontPost(0,0.065,-0.8,0.05);
     parts.mag=new THREE.Group();parts.mag.position.set(0,-0.045,-0.08);g.add(parts.mag);
     box(parts.mag,0.045,0.07,0.09,0,-0.02,0,steel);
-    grip(0,-0.09,0.18,wood,0.12);triggerGuard(0,-0.04,0.06);
+    grip(0,-0.1,0.18,wood,0.13);triggerGuard(0,-0.045,0.06);
     parts.bolt=B(0.07,0.022,0.035,0.05,0.045,0.08,steel);
     var kball=new THREE.Mesh(new THREE.SphereGeometry(0.02,10,8),steel);
     kball.position.set(0.09,0.03,0.1);g.add(kball);sling(-0.6,0.45,-0.04);
@@ -12022,7 +12071,7 @@ function buildGunMesh(wid,scale,attach){
     // M134 Minigun：六管旋轉槍管 + 大機匣 + 彈藥箱 + 提把
     B(0.11,0.16,0.5,0,0.0,0.02,park);rail(0.1,-0.16,6,0.045,0.06);
     B(0.025,0.05,0.22,0,0.13,-0.02,steel);
-    var barrels=new THREE.Group();barrels.position.set(0,0.03,-0.55);g.add(barrels);
+    var barrels=new THREE.Group();barrels.position.set(0,0.03,-0.5);g.add(barrels); // 六管根部入機匣
     for(var mgi=0;mgi<6;mgi++){
       var mga=mgi/6*Math.PI*2;
       var mgbar=new THREE.Mesh(new THREE.CylinderGeometry(0.013,0.013,0.52,10),steel);
@@ -12032,7 +12081,7 @@ function buildGunMesh(wid,scale,attach){
     }
     for(var mgj=0;mgj<3;mgj++){
       var mgring=new THREE.Mesh(new THREE.TorusGeometry(0.058,0.01,8,20),blued);
-      mgring.position.set(0,0.03,-0.36-mgj*0.18);g.add(mgring);
+      mgring.position.set(0,0.03,-0.32-mgj*0.18);g.add(mgring);
     }
     parts.barrels=barrels;bore(0,0.03,-0.82,0.02);
     parts.mag=new THREE.Group();parts.mag.position.set(0,-0.12,-0.02);g.add(parts.mag);
@@ -14591,7 +14640,12 @@ function updatePlayer(dt){
   // 蹲跳：空中按 Ctrl 收腿，腳底淨空 +0.5，可蹲跳上高箱；判定跟著 crouchAmt 降低
   var tuck=(!player.onGround&&player.crouchAmt>0.4)?0.5*Math.min(player.crouchAmt,1):0;
   var g=groundHeightAt(player.pos.x,player.pos.z,player.pos.y+tuck,player.pos.y,preY);
-  if(player.pos.y<=g&&player.vel.y<=1.2){
+  var mantleTop=0;
+  if(!player.onGround&&player.vel.y<=4.5&&player.vel.y>=-6.5&&player.crouchAmt>0.4){
+    mantleTop=coverTopAt(player.pos.x,player.pos.z,player.pos.y);
+    if(mantleTop>0)g=mantleTop; // 攀上掩體邊緣站立（跳+蹲，薄女兒牆也站得住）
+  }
+  if(player.pos.y<=g+(mantleTop?0.45:0)&&player.vel.y<=(mantleTop?4.5:1.2)){
     if(!player.onGround&&player.vel.y<-3.2){landDip=Math.min(0.16,-player.vel.y*0.018);
       sfxLand(clamp(-player.vel.y*0.035,0.08,0.3));}
     player.pos.y=g;player.vel.y=0;player.onGround=true;
@@ -15948,15 +16002,15 @@ function renderBuy(){
     infiniteMoney()?"中路 Mid 無限金錢：隨時免費買裝備（不限購買時間、全槍種開放）· 先點分類再選 · 0 / Esc 返回分類 · B 關閉 · 配件按 T":
     "買槍時間：回合開始前與開局 "+game.buyTime+" 秒內、站在出生點購買區域（綠圈）內可購買"+
     (game.gameMode==="zombie"?"（殭屍模式不限購買區域 +10 秒）":"")+
-    " · 先點分類再選槍 · F1 快速購買 · F2 重買之前裝備 · 0 / Esc 返回分類 · B 關閉 · 配件按 T";
+    " · 先點分類再選槍 · F1 隨機配裝 · F2 重買之前裝備 · 0 / Esc 返回分類 · B 關閉 · 配件按 T";
   var grid=$("buygrid");grid.innerHTML="";
   var curWid=player.current,buyable=canBuy(),blockWhy=buyBlockReason();
   var autoBtn=document.createElement("button");
   autoBtn.className="buyitem rebuybtn";
   autoBtn.style.gridColumn="1/-1";
   autoBtn.disabled=!buyable;
-  autoBtn.innerHTML='<span class="key">F1</span><div class="nm" style="margin-top:14px">⚡ 快速購買夠錢的裝備</div>'+
-    '<div class="ds">依目前金錢自動買：主武 → 防彈衣 → 拆彈包 → 沙鷹 → 投擲物（已有的不重買）</div>';
+  autoBtn.innerHTML='<span class="key">F1</span><div class="nm" style="margin-top:14px">🎲 隨機配裝（F1）</div>'+
+    '<div class="ds">買得起的範圍內隨機配：主武/手槍/護甲/投擲物/配件，每次不同（已有的主武不換）</div>';
   autoBtn.onclick=function(){autoBuyAffordable();};
   grid.appendChild(autoBtn);
   var rebuyBtn=document.createElement("button");
@@ -16119,69 +16173,148 @@ function rebuyPrevious(){
   else{sfxDeny();centerMsg("之前裝備都已擁有或錢不夠",rebuySummary(),1.8);}
   if(uiOpen==="buy")renderBuy();
 }
-/* F1 快速購買：依當下金錢自動買夠錢的裝備（主武→防彈衣→拆彈包→沙鷹→投擲物），
-   已有的不重買、不換掉已有的主武；仍受購買時間/區域/武器限定限制 */
+/* F1 隨機配裝：買得起的範圍內隨機選主武/手槍/護甲/投擲物/配件，每次按結果不同但合理。
+   錢多：好槍+全配；錢少：隨機便宜配（護甲/手槍/投擲物優先）。F2 重買上一套維持不變。
+   仍受購買時間/區域/武器限定/陣營限制；購買完成聲保留（buyItem 逐樣播放）。 */
+var lastF1Primary=null;
 function autoBuyAffordable(){
   if(!game.playing||!player.alive||player.zombie)return;
   if(!canBuy()){
     sfxDeny();
     var why=buyBlockReason();
     centerMsg(why==="zone"?"不在購買區域":"現在不能購買",
-      why==="zone"?"回出生點綠圈內按 F1 快速購買（殭屍模式不限）":"購買時間內才能按 F1 快速購買",1.8);
+      why==="zone"?"回出生點綠圈內按 F1 隨機配裝（殭屍模式不限）":"購買時間內才能按 F1 隨機配裝",1.8);
     return;
   }
   var free=game.gameMode==="practice"||infiniteMoney();
-  var budget=free?999999:player.money,plan=[];
+  var budget=free?999999:player.money,plan=[],spent=0;
   function priceOf(id){
     if(free)return 0;
     if(id==="armor"&&player.armor>0&&!player.hasHelmet)return 350; // 升級加頭盔補差價
-    var w=WEAPONS[id];
-    return w?w.price:((BUYLIST.find(function(b){return b.id===id;})||{}).price||0);
+    var w=WEAPONS[id],a=ATTACHMENTS[id];
+    return w?w.price:(a?a.price:((BUYLIST.find(function(b){return b.id===id;})||{}).price||0));
   }
   function take(id){
     var pr=priceOf(id);
-    if(budget<pr)return false;
-    budget-=pr;plan.push(id);return true;
+    if(budget<pr||plan.indexOf(id)>=0&&!NADE_TYPES[id])return false;
+    budget-=pr;spent+=pr;plan.push(id);return true;
   }
-  // 主武器（沒有才買）：依陣營偏好，錢不夠自動降級到便宜的
-  if(!slotWeaponOf(player,1)){
-    var cand=player.team==="T"&&game.gameMode!=="zombie"
-      ?["ak47","galil","mp5","mac10","m3"]
-      :["m4a1","famas","mp5","tmp","m3"];
-    cand=cand.concat(["scout","awp","sg550","g3sg1","xm1014","m249","rpg7"]);
-    for(var ci=0;ci<cand.length;ci++){
-      var wid=cand[ci],w=WEAPONS[wid];
-      if(!w||!weaponAllowed(wid))continue;
-      if(w.team&&w.team!==player.team&&game.gameMode!=="zombie"&&game.gameMode!=="practice")continue;
-      if(take(wid))break;
+  function shuffle(arr){
+    for(var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));
+      var t=arr[i];arr[i]=arr[j];arr[j]=t;}
+    return arr;
+  }
+  function weaponPool(slot){
+    return BUYLIST.filter(function(b){
+      var w=WEAPONS[b.id];
+      if(!w||w.slot!==slot||!weaponAllowed(b.id))return false;
+      if(b.id==="soulsaw"&&game.gameMode!=="practice")return false;
+      if(w.team&&w.team!==player.team&&game.gameMode!=="zombie"&&game.gameMode!=="practice")return false;
+      return true;
+    }).map(function(b){return b.id;});
+  }
+  // 1) 護甲預算先留：錢夠幾乎必買全甲，錢少隨機決定先甲還是先槍
+  var needArmor=player.armor<100||!player.hasHelmet;
+  var armorReserve=0;
+  if(needArmor){
+    if(free||budget>=2600)armorReserve=priceOf("armor");
+    else if(budget>=1400)armorReserve=Math.random()<0.85?priceOf("armor"):650;
+    else if(budget>=750)armorReserve=Math.random()<0.6?650:0;
+  }
+  var kitReserve=(player.team==="CT"&&!player.hasKit&&game.gameMode==="bomb"&&budget>=2000)?200:0;
+  // 2) 主武器：沒有才隨機買（已有不換掉浪費錢）；依預算加權，錢多偏好槍、偶爾省錢局
+  var primary=slotWeaponOf(player,1),boughtPrimary=null;
+  if(!primary){
+    var gunBudget=budget-armorReserve-kitReserve;
+    var pool=weaponPool(1).filter(function(id){return priceOf(id)<=gunBudget;});
+    if(pool.length&&gunBudget>=1000){
+      var eco=Math.random()<0.12; // 偶爾省錢：便宜槍+全配
+      var weighted=[];
+      pool.forEach(function(id){
+        var pr=priceOf(id),ratio=gunBudget>0?pr/gunBudget:0;
+        var wgt=eco?(ratio<0.45?4:1):(ratio>0.75?5:ratio>0.5?4:ratio>0.32?2:1);
+        if(id===lastF1Primary&&pool.length>1)wgt=0; // 不連續抽到同一把
+        for(var k=0;k<wgt;k++)weighted.push(id);
+      });
+      boughtPrimary=weighted[Math.floor(Math.random()*weighted.length)];
+      if(boughtPrimary&&take(boughtPrimary)){primary=boughtPrimary;lastF1Primary=boughtPrimary;}
+      else boughtPrimary=null;
     }
   }
-  if(player.armor<100||!player.hasHelmet){                 // 護甲：含頭盔優先（無頭盔護甲升級只要 350），錢不夠買 650 填滿（有頭盔保留頭盔）
+  // 3) 護甲（照預留買，買不起全甲就 650 填滿保留頭盔）
+  if(needArmor&&armorReserve>0){
+    if(armorReserve>=priceOf("armor")){if(!take("armor")&&player.armor<100)take("armor650");}
+    else if(player.armor<100)take("armor650");
+  }else if(needArmor&&budget>=1000&&Math.random()<0.5){
     if(!take("armor")&&player.armor<100)take("armor650");
   }
+  // 4) 手槍：預設手槍且錢夠時隨機升級（錢少時這是主配裝）
   var pistol=slotWeaponOf(player,2);
-  var wantDeagle=(!pistol||pistol==="usp"||pistol==="glock")&&weaponAllowed("deagle");
-  var deagleBought=wantDeagle&&take("deagle");             // 沙鷹升級
-  if(player.team==="CT"&&!player.hasKit&&game.gameMode==="bomb")take("kit"); // 拆彈包
-  if(grenadesAllowed()){                                   // 投擲物補滿（夠錢才買）
-    var planned={};
-    ["he","flash","smoke","flash"].forEach(function(id){
-      planned[id]=(planned[id]||0);
-      if(nadeCount(player,id)+planned[id]<NADE_TYPES[id].max&&take(id))planned[id]++;
+  var pistolPlan=null;
+  if(!pistol||pistol==="usp"||pistol==="glock"){
+    var pPool=weaponPool(2).filter(function(id){
+      return id!==pistol&&priceOf(id)<=budget-(primary?0:armorReserve);});
+    var wantPistol=primary?(budget>=900&&Math.random()<0.75):(budget>=450);
+    if(wantPistol&&pPool.length){
+      shuffle(pPool);
+      // 錢多偏貴手槍、錢少隨機便宜
+      pPool.sort(function(a,b){return priceOf(b)-priceOf(a);});
+      var topN=budget>=3000?Math.min(5,pPool.length):pPool.length;
+      pistolPlan=pPool[Math.floor(Math.random()*topN)];
+    }
+  }
+  // 5) 配件：隨機 0~3 個相容配件（裝在主武上；沒主武裝手槍）
+  var attachPlan=[];
+  var attachTarget=primary||pistolPlan||pistol;
+  if(attachTarget&&budget>=250){
+    var attPool=Object.keys(ATTACHMENTS).filter(function(id){
+      var a=ATTACHMENTS[id];
+      return !player.ownedAttach[a.key]&&attachCompatible(attachTarget,a.key);
+    });
+    shuffle(attPool);
+    var attCount=budget>=4000?2+Math.floor(Math.random()*2):
+      budget>=1800?1+Math.floor(Math.random()*2):(Math.random()<0.6?1:0);
+    attPool.forEach(function(id){
+      if(attachPlan.length>=attCount)return;
+      if(priceOf(id)<=budget-((pistolPlan)?priceOf(pistolPlan):0)-kitReserve){
+        attachPlan.push(id);budget-=priceOf(id);spent+=priceOf(id);
+      }
     });
   }
-  if(wantDeagle&&!deagleBought)take("deagle");             // 剩錢夠再補沙鷹
-  if(!plan.length){
+  if(pistolPlan&&!take(pistolPlan))pistolPlan=null; // 先扣手槍錢，拆彈包/投擲物用剩下的
+  // 6) 拆彈包 + 投擲物隨機組合（不一定補滿）
+  if(kitReserve)take("kit");
+  else if(player.team==="CT"&&!player.hasKit&&game.gameMode==="bomb"&&budget>=200&&Math.random()<0.7)take("kit");
+  if(grenadesAllowed()){
+    var nadePool=shuffle(["he","flash","smoke","flash","he"]);
+    var planned={};
+    nadePool.forEach(function(id){
+      planned[id]=planned[id]||0;
+      if(nadeCount(player,id)+planned[id]>=NADE_TYPES[id].max)return;
+      if(budget-priceOf(id)<((pistolPlan)?priceOf(pistolPlan):0))return;
+      if(Math.random()<0.25)return; // 隨機少買一種
+      if(take(id))planned[id]++;
+    });
+  }
+  if(!plan.length&&!attachPlan.length){
     sfxDeny();
-    centerMsg("裝備已齊全或錢不夠","目前 $"+player.money+" · F1 會自動買夠錢的主武/防彈衣/投擲物",1.8);
+    centerMsg("裝備已齊全或錢不夠","目前 $"+player.money+" · F1 會隨機配買得起的裝備",1.8);
     return;
   }
-  plan.forEach(function(id){buyItem(id);});
-  var names=plan.map(function(id){
-    var w=WEAPONS[id];
-    return w?w.name:((BUYLIST.find(function(b){return b.id===id;})||{}).name||id);
+  // 執行順序：手槍→主武→配件（配件裝在主武）→護甲/拆彈包/投擲物
+  var exec=[];
+  if(pistolPlan&&plan.indexOf(pistolPlan)>=0)exec.push(pistolPlan);
+  if(boughtPrimary)exec.push(boughtPrimary);
+  attachPlan.forEach(function(id){exec.push(id);});
+  plan.forEach(function(id){
+    if(id!==pistolPlan&&id!==boughtPrimary)exec.push(id);
+  });
+  exec.forEach(function(id){buyItem(id);});
+  var names=exec.map(function(id){
+    var w=WEAPONS[id],a=ATTACHMENTS[id];
+    return w?w.name:(a?a.name:((BUYLIST.find(function(b){return b.id===id;})||{}).name||id));
   }).join(" · ");
-  centerMsg("F1 快速購買（"+plan.length+" 樣）",names,2.4);
+  centerMsg("🎲 F1 隨機配裝（"+exec.length+" 樣 · $"+spent+"）",names,2.6);
   if(uiOpen==="buy")renderBuy();
 }
 function buyItem(id){
@@ -19025,7 +19158,7 @@ function hostNextRound(){
     player.hp=me.hp;player.alive=true;player.money=me.money;
     player.armor=me.armor;player.hasHelmet=!!me.hasHelmet;player.hasBomb=me.hasBomb;
     player.weapons=me.weapons;player.ammo=me.ammo;player.reserve=me.reserve;
-    player.current=me.current;player.grenades=me.grenades;player.hasKit=me.hasKit;
+    player.current=me.current;player.grenades=me.grenades;player.flash=me.flash||0;player.smoke=me.smoke||0;player.hasKit=me.hasKit; // 死掉手榴彈/閃光/煙霧不保留（survived=false 已清空）
     player.reloading=0;setScoped(false,true);
     player.zombie=!!me.zombie;player.mother=!!me.mother; // 不管什麼模式都同步，防殭屍手殘留
     sanitizeLoadout(player);
@@ -19053,7 +19186,7 @@ function hostNextRound(){
   game.entities.forEach(function(e){
     if(e.isRemote)netSendTo(e.id,{t:"spawn",
       pos:[e.pos.x,e.pos.y,e.pos.z],yaw:e.yaw,money:e.money,armor:e.armor,helmet:!!e.hasHelmet,hp:e.hp,team:e.team,
-      hasBomb:e.hasBomb,survived:e.survived,round:game.round,map:currentMapId,mode:game.gameMode,
+      hasBomb:e.hasBomb,survived:e.survived,halfSwap:game._halfSwapRound===game.round,round:game.round,map:currentMapId,mode:game.gameMode,
       scoreCT:game.scoreCT,scoreT:game.scoreT});
   });
   if(zombieMode&&game.soulSawHolderId!=null){
@@ -19280,6 +19413,9 @@ function endRound(winner,reason){
     player.team=player.team==="CT"?"T":"CT";
     player.skin=player.skinByTeam[player.team];
     player.hasBomb=false;player.hasKit=false;player.money=game.startMoney;
+    player.grenades=0;player.flash=0;player.smoke=0; // 手榴彈也清空不帶過去
+    rebuyList=[]; // F2 紀錄依重置後狀態，換邊後不把舊裝備/手榴彈買回來
+    game._halfSwapRound=game.round+1;
   }
   if(matchWin){
     game.matchOver=true;game.phaseT=9;
@@ -23216,6 +23352,7 @@ function clientOnMessage(msg){
     if(typeof lastWeapon!=="undefined")lastWeapon=null;
     resetLoadout(player,msg.survived&&!msg.midJoin);
     if(msg.midJoin)resetLoadout(player,false);
+    if(msg.halfSwap){player.grenades=0;player.flash=0;player.smoke=0;rebuyList=[];} // 半場換邊手榴彈清空、F2 依重置後狀態
     player.armor=msg.armor||0;player.hasHelmet=!!msg.helmet;if(msg.hp)player.hp=msg.hp; // resetLoadout 會清護甲，之後還原房主數值
     player.reloading=0;setScoped(false,true);
     resetStance();player.silent=false;
@@ -24618,7 +24755,7 @@ var DICT=[["累積遊玩:", "Total play time:"],
 ["Vice City 罪惡都市", "Vice City"], ["台北 Taipei", "Taipei"], ["遊戲時間", "Round Time"], ["重武器", "Heavy"], ["Bot 難度（全員一樣）", "Bot Difficulty (same for all)"], ["全員一樣", "same for all"], ["地獄", "Hell"], ["其他", "Other"], ["取消", "Cancel"], ["只限 CS 經典槍枝（排除新槍、MG3 與重武器）", "Classic CS guns only (no new guns, MG3 or heavy weapons)"], ["人質解除跟隨", "Hostage released"], ["人質已帶回原點", "Hostage returned to origin"], ["守住原點，別讓 CT 再帶走", "Guard the origin; don't let CT take them again"], ["人質在原點", "Hostage is at their origin"], ["恐怖分子只帶被帶走的人質回原點", "Terrorists only bring taken hostages back to their origin"], ["各上限 20 · 共 ", "Max 20 each · Total "], ["再按 E 重新帶領", "Press E to lead again"], ["帶人質回 CT 出生點的綠色救援圈 · 再按 E 解除跟隨", "Lead the hostage to the green rescue zone · Press E to release"], ["靠近人質（矮小鮮明服裝，小地圖綠色 H）按 E 帶領跟隨", "Press E near a hostage (small, bright outfit, green H on minimap) to lead"], ["把人質帶回原點守住，別讓 CT 搶回去 · 再按 E 解除跟隨", "Bring the hostage back to their origin and guard them · Press E to release"], ["守住人質原點；人質被帶走時按 E 帶回原點", "Guard the hostage origin; press E to bring a taken hostage back"], ["遊戲時間由房主設定：", "Round time is set by the host: "], ["遊戲時間已改為 ", "Round time set to "], ["RPG-7 火箭筒", "RPG-7 Rocket Launcher"], ["M32 榴彈槍", "M32 Grenade Launcher"], ["M110 半自動狙擊", "M110 Semi-Auto Sniper"], ["VSS 消音狙擊", "VSS Suppressed Sniper"], ["PKP 通用機槍", "PKP Machine Gun"], ["AT4 反坦克火箭", "AT4 Anti-Tank Rocket"], ["Uzi 烏茲衝鋒槍", "Uzi SMG"], ["PPSh-41 波波沙", "PPSh-41"], ["HK53 短步槍", "HK53 Carbine"], ["SIG716 戰鬥步槍", "SIG716 Battle Rifle"], ["M203 榴彈發射器", "M203 Grenade Launcher"], ["主武器重裝備 · 火箭直射大範圍爆炸 · 背後貼牆有尾焰反衝，小心自傷", "Heavy primary · direct rocket, big blast · backblast near walls, watch self-damage"], ["六發轉輪榴彈槍 · 榴彈走拋物線，可越過掩體轟後面的人", "6-shot revolver grenade launcher · arcing grenades over cover"], ["均衡手槍 · 便宜好用，近距離很痛", "Balanced pistol · cheap and deadly up close"], ["大口徑左輪 · 一槍重傷，射速慢後座大", "Big-bore revolver · huge damage, slow, heavy recoil"], ["CT 限定 · 泵動霰彈散布集中 · 逐發裝彈可中斷開槍", "CT only · tight pump shotgun spread · shell-by-shell reload"], ["T 限定 · 雙管截短貼臉秒殺，稍遠就沒力 · 逐發裝彈", "T only · sawed-off double barrel, point-blank kill · shell-by-shell reload"], ["CT 限定 · 高射速低後座，跑打衝點", "CT only · fast fire, low recoil, run-and-gun"], ["T 限定 · 50 發四排彈匣，持續壓制", "T only · 50-round quad-stack mag, sustained suppression"], ["CT 限定 · 高射速步槍，掃射壓槍", "CT only · high fire-rate rifle, spray control"], ["T 限定 · 現代化 AK，威力大又比 AK-47 穩", "T only · modern AK, stronger and steadier than AK-47"], ["T 限定 · 內建消音連狙，射速快傷害低，右鍵兩段變焦", "T only · built-in suppressed semi-auto sniper, RMB two zoom levels"], ["150 發彈鏈 · 持續壓制，趴下最穩", "150-round belt · sustained suppression, steadiest prone"], ["T 限定 · 大口徑機槍，一發很痛", "T only · big-bore machine gun, heavy hits"], ["高速火箭直射 · 大範圍爆炸，備彈少", "Fast direct rocket · big blast, low reserve"], ["爆裂弩箭直射 · 命中爆炸，彈道微下墜，右鍵變焦", "Explosive bolt · explodes on hit, slight drop, RMB zoom"], ["蝴蝶刀：CS2 風格原創拔刀（閉合入鏡→甩柄翻刃→反手接柄定位）、檢視雙柄輪轉拋接秀刃 · 輕揮 45 / 重刺 95 · 揮法：八字甩刀連環斜劈、重擊旋轉刺", "Butterfly Knife: CS2-style original draw (closed rise, handle flip, reverse catch) & inspect twirl-toss · Light 45 / Heavy 95 · figure-eight slashes, spinning stab"], ["CS2 風格原創：閉合甩柄翻刃拔刀、檢視雙柄輪轉拋接 · 速度均衡", "CS2-style original: closed flip draw, inspect handle twirl & toss · balanced speed"], ["蝴蝶刀：拔刀甩刀展開、檢視轉刀 · 輕揮 45 / 重刺 95 · 揮法：八字甩刀連環斜劈、重擊旋轉刺", "Butterfly Knife: flip draw & inspect spin · Light 45 / Heavy 95 · figure-eight slashes, spinning stab"], ["爪刀：彎爪刃+指環，拔刀繞指環轉刀入握 · 輕揮 40 / 重刺 85 · 揮法：反手勾劃往內拉、重擊上勾爪", "Karambit: curved claw + ring, ring-spin draw · Light 40 / Heavy 85 · reverse hook slashes, uppercut claw"], ["M2 刺刀：長直刃+護手+皮革疊柄，拔刀上翻正握 · 輕揮 55 / 重刺 110 · 揮法：軍式直劈、重擊長距離刺刀突進", "M2 Bayonet: long straight blade + guard · Light 55 / Heavy 110 · military chops, long lunge stab"], ["廓爾喀彎刀：反曲重刃+木柄，拔刀上翻 · 輕揮 50 / 重刺 100 · 揮法：高舉過頭重劈、重擊雙手劈砍", "Kukri: recurved heavy blade + wood grip · Light 50 / Heavy 100 · overhead chops, two-hand cleave"], ["武士短刀：直刃尖鋒+纏繩柄，拔刀旋轉入握 · 輕揮 42 / 重刺 105 · 揮法：居合橫斬、重擊雙手直刺", "Tanto: straight blade + wrapped grip · Light 42 / Heavy 105 · iaido slash, two-hand thrust"], ["戰斧：斧刃+尖尾+木柄，拔刀上翻 · 輕揮 60 / 重刺 120 · 揮法：大開大闔過頭掄斧、重擊跳劈式砸落", "Tomahawk: axe head + spike + wood haft · Light 60 / Heavy 120 · overhead swings, leaping chop"], ["雙刃匕首：短雙刃+十字護手，拔刀指間旋轉 · 輕揮 38 / 重刺 80 · 揮法：快速連環戳刺、重擊反握下插", "Dagger: double edge + crossguard · Light 38 / Heavy 80 · rapid jabs, reverse-grip plunge"], ["武士刀：長彎刃+圓鐔+纏繩長柄 · 輕揮 52 / 重刺 108 · 揮法：居合拔刀斬、重擊雙手袈裟斬，距離最長", "Katana: long curved blade + round guard · Light 52 / Heavy 108 · iaido draw cut, longest reach"], ["開山刀：寬刃+木柄 · 輕揮 48 / 重刺 98 · 揮法：大開大闔劈砍、重擊跳劈", "Machete: wide blade + wood grip · Light 48 / Heavy 98 · big chops, leaping chop"], ["鐮刀：彎月刃+短木柄 · 輕揮 42 / 重刺 88 · 揮法：勾割內拉、重擊旋身勾斬", "Sickle: crescent blade + short grip · Light 42 / Heavy 88 · hook pulls, spinning hook slash"], ["戰錘：錘頭+背尖+長柄 · 輕揮 65 / 重刺 130 傷害最高 · 揮法：掄錘砸落、重擊過頭砸地，揮速最慢", "War Hammer: hammer head + back spike · Light 65 / Heavy 130, highest damage · slowest swing"], ["M9 刺刀：鋸齒背刃+槍口環+防滑柄 · 輕揮 54 / 重刺 108 · 揮法：軍式劈刺、重擊突進刺", "M9 Bayonet: serrated back + muzzle ring · Light 54 / Heavy 108 · military chops, lunge stab"], ["閃靈獵手", "Shining Hunter"], ["霰彈戰", "Shotgun Fight"], ["殭屍模式專用 · 強擊退把殭屍轟飛 · 開火後甩槍上膛 · 逐發裝彈可中斷開槍", "Zombie mode only · huge knockback · flip-cock after each shot · shell-by-shell reload"], ["專有武器戰不能使用投擲物", "No throwables in dedicated weapon fights"], ["小刀/手槍/步槍/霰彈/狙擊戰禁用手榴彈、閃光彈、煙霧彈", "Grenades/flash/smoke disabled in knife/pistol/rifle/shotgun/sniper fights"], ["禁投擲物", "no throwables"], ["玩法說明（點我展開）", "How to Play (tap to expand)"], ["收起說明", "Hide How to Play"],
 ["防外掛", "Anti-Cheat"], ["🛡 開", "🛡 On"],
 ["房主權威驗證移動/射擊/透視資訊；違規累計踢除封鎖", "Host-authoritative checks on movement/shooting/wallhack info; violations add up to kick + ban"],
-["聊天", "Chat"], ["防外掛（多人）", "Anti-Cheat (Multiplayer)"], ["玩法說明", "How to Play"], ["單機模式", "Single Player"], ["▶ 單機開始（打 Bot）", "▶ Play Solo (vs Bots)"], ["✕ 關閉遊戲", "✕ Quit Game"], ["關閉遊戲？", "Quit Game?"], ["確定關閉", "Yes, Quit"], ["取消，繼續玩", "Cancel, Keep Playing"], ["多人連線（免註冊）", "Multiplayer (no sign-up)"], ["建立房間（當房主）", "Create Room (Host)"], ["輸入 6 碼房間代碼", "Enter 6-digit room code"], ["加入房間", "Join Room"], ["公開房間（列入公開列表，任何人可加入）", "Public room (listed publicly, anyone can join)"], ["公開房間列表", "Public Rooms"], ["重新整理列表", "Refresh List"], ["正在載入公開房間…", "Loading public rooms…"], ["目前沒有公開房間。勾選「公開房間」建立房間，或稍後再重新整理。", "No public rooms right now. Create one with \"Public room\" checked, or refresh later."], ["公開房間列表暫時連不上，稍後會自動重試；也可以用房間代碼加入。", "Public room list is unreachable; it will retry automatically. You can also join with a room code."], ["你的房間", "Your room"], ["遊戲中（可中途加入）", "In game (join mid-game)"], ["大廳等待中", "Waiting in lobby"], ["版本不同", "Different version"], ["把這個代碼給朋友，請他在上面輸入後按「加入房間」：", "Share this code; friends enter it above and tap \"Join Room\":"], ["複製代碼", "Copy Code"], ["開始遊戲", "Start Game"], ["朋友加入大廳時，上面會即時顯示他的名字與隊伍，朋友那邊也看得到全名單。房主可以調整大廳的 Bot 數量補位；遊戲開始後朋友也能中途加入。房主離開房間就會結束。", "Friends appear above with name and team as soon as they join, and they see the full list too. The host can adjust Bot counts to fill teams; friends can join mid-game. If the host leaves, the room ends."], ["等房主開始遊戲，開始後會自動進場。上面是目前在大廳的所有人與隊伍，朋友加入/離開會即時更新。", "Waiting for the host to start — you'll enter automatically. Everyone in the lobby is listed above and updates live."], ["你的名字", "Your Name"], ["選擇陣營", "Team"], ["CT 反恐小組獲勝", "CT Wins"], ["T 恐怖分子獲勝", "T Wins"], ["CT 反恐小組", "CT"], ["T 恐怖分子", "T"], ["CT 反恐", "CT"], ["選擇角色", "Character"], ["CT 角色外觀（Bot 會隨機使用不同角色）", "CT characters (Bots pick random looks)"], ["T 角色外觀（Bot 會隨機使用不同角色）", "T characters (Bots pick random looks)"], ["角色外觀（Bot 會隨機使用不同角色）", "characters (Bots pick random looks)"], ["CT Bot 數量", "CT Bots"], ["選擇地圖", "Map"], ["Dust2 沙漠", "Dust2 Desert"], ["Italy 義大利", "Italy"], ["Assault 倉庫", "Assault"], ["Train 火車站", "Train"], ["Nuke 核電廠", "Nuke"], ["Inferno 小鎮", "Inferno"], ["Office 辦公室", "Office"], ["中路 Mid", "Mid"], ["遊戲模式", "Mode"], ["爆破模式", "Bomb"], ["人質模式", "Hostage"], ["殲滅模式", "Elimination"], ["殭屍模式 🧟", "Zombie 🧟"], ["殭屍模式（CSO 風格）", "Zombie Mode (CSO style)"], ["練習靶場", "Practice Range"], ["Bot 難度", "Bot Difficulty"], ["預設最高畫質；會卡再選低/自動，或進遊戲按 ESC 調整", "Highest quality by default; if it lags, pick Low/Auto or press ESC in game"], ["友軍傷害", "Friendly Fire"], ["多人由房主設定同步", "Synced from the host in multiplayer"], ["勝利回合數", "Rounds to Win"], ["先贏", "First to"], ["自訂秒", "Custom sec"], ["自訂", "Custom"], ["遊戲時間 = 每回合時間（1:00–5:00，殭屍模式人類撐到時間到勝）；買槍時間 = 每回合開局（GO）後還能買槍的秒數；初始資金最高 $32000。多人由房主在大廳調整、同步給所有加入玩家（殭屍模式買槍時間自動 +10 秒、初始資金至少 $10000）。", "Round time = time per round (1:00-5:00; in Zombie, humans win by surviving). Buy time = seconds after GO when you can still buy. Starting money max $32,000. In multiplayer the host sets these in the lobby for everyone (Zombie: +10s buy time, at least $10,000)."], ["武器限定", "Weapon Limits"], ["只限 CS 經典槍枝（排除新槍與 MG3）", "Classic CS guns only (no new guns / MG3)"], ["快速預設", "Presets"], ["全部開放", "All Allowed"], ["只限小刀", "Knife Only"], ["手槍戰", "Pistol Fight"], ["步槍戰", "Rifle Fight"], ["狙擊戰", "Sniper Fight"], ["點分類開/關本局可用的武器（至少保留一種）；「經典槍枝」只限 CS 經典槍、排除新槍與 MG3，可與分類一起用。防彈衣/拆彈包不受限定；專有小刀/手槍/步槍/霰彈/狙擊戰禁用投擲物（手榴彈/閃光彈/煙霧彈不能買也不能丟）。練習靶場與殭屍模式全開放。多人由房主設定同步。", "Tap categories to allow/block weapons (keep at least one). Classic Guns = original CS guns only, no new guns or MG3; can combine with categories. Armor/defuse kit unrestricted; throwables disabled in dedicated knife/pistol/rifle/shotgun/sniper fights. Practice and Zombie allow everything. Host settings sync in multiplayer."], ["經典槍枝", "Classic Guns"], ["按住蹲下、放開站起；", "Hold to crouch, release to stand; "], ["切換趴下／站起；", "toggle prone/stand; "], ["滑鼠滾輪", "Mouse wheel"], ["往上／往下循環切換武器", "cycle weapons up/down"], ["（數字鍵 1/2/3/4/5 也可切槍（5 拿 C4））。蹲下、趴下射擊更穩，連續射擊槍口會依每把槍的後座力彈道往上飄、左右擺，往下拉滑鼠壓槍可以控制。狙擊槍右鍵循環：開鏡 → 再放大 → 關鏡。", "(1/2/3/4 also switch). Crouching/prone is steadier; spray climbs and sways with recoil — pull the mouse down to control it. Sniper right-click cycles: scope → more zoom → off."], ["網頁版 · 七張 CS1.6 經典地圖（1:1 佈局）+ 倉庫火拼 + 中壢 Zhongli + 台北 Taipei + Vice City 罪惡都市 + 中路 Mid + 練習靶場 · 真人連線 + Bot · 爆破/人質/殲滅/殭屍/練習 · ESC 調效能/畫質/音量/靈敏度", "Web version · 7 CS 1.6 classic maps (1:1 layouts) + Warehouse Firefight + Zhongli + Taipei + aim duel + practice range · Online + Bots · Bomb/Hostage/Elimination/Zombie/Practice · ESC for performance/quality/volume/sensitivity"], ["Counter-Strike AI · v2.5.0 · CS1.6 經典地圖 1:1 佈局比例 · 原創材質重建", "Counter-Strike AI · v2.5.0 · CS 1.6 classic maps at 1:1 layout proportions · Original materials"], ["Bot 也會停步、蹲下或趴下射擊；移動中開槍較不準。", "Bots also stop still, crouch or go prone to shoot; firing on the move is less accurate."], ["（引擎內嵌單檔）", "(single-file engine)"], ["遊戲載入中…", "Loading…"], ["載入時間過長，遊戲可能載入失敗。", "Loading is taking too long; the game may have failed to load."], ["請關閉後重新開啟；若一直卡在這裡，請截圖回報。", "Close and reopen; if stuck here, screenshot and report."], ["請關閉後重新開啟；若持續發生請截圖回報。", "Close and reopen; if it keeps happening, screenshot and report."], ["（3D 引擎未載入）", "(3D engine not loaded)"], ["（3D 引擎已載入，遊戲初始化失敗）", "(3D engine loaded, game init failed)"], ["載入失敗：", "Load failed: "], ["未知錯誤", "unknown error"], ["WebGL 初始化失敗，3D 畫面無法啟動。", "WebGL init failed; 3D cannot start."], ["請更新顯示卡驅動，或在設定中開啟硬體加速後重開。", "Update your GPU driver or enable hardware acceleration, then restart."], ["此環境不支援全螢幕", "Fullscreen not supported here"], ["可改用瀏覽器選單的全螢幕", "Use your browser menu's fullscreen instead"], ["全螢幕", "Fullscreen"], ["● 自己", "● You"], ["● CT 隊友", "● CT teammates"], ["● T 隊友", "● T teammates"], ["H 人質/救援", "H Hostage/Rescue"], ["關閉大地圖", "to close"], ["· 再按", "· press"], ["接管隊友 Bot（F）", "Take Over Teammate Bot (F)"], ["第三人稱（C）", "Third Person (C)"], ["第一人稱（C）", "First Person (C)"], ["下一位隊友", "Next Teammate"], ["生命 HEALTH", "HEALTH"], ["護甲 ARMOR", "ARMOR"], ["▣ C4 炸彈", "▣ C4 Bomb"], ["站立", "Standing"], ["蹲下·靜音", "Crouch · Silent"], ["趴下·靜音", "Prone · Silent"], ["開鏡", "Scope"], ["蹲下", "Crouch"], ["丟槍", "Drop"], ["手榴彈", "Grenade"], ["買槍", "Buy"], ["切槍", "Switch"], ["換彈", "Reload"], ["互動", "Interact"], ["開火", "Fire"], ["買槍選單", "Buy Menu"], ["先點分類（手槍/霰彈/衝鋒/步槍/狙擊/機槍/重武器/裝備/刀種）再選購買（刀種免費更換） · 鍵盤先按分類數字、再按槍枝數字 · 0 / Esc 返回分類 · B 關閉 · 配件按 T", "Pick a category first (Pistol/Shotgun/SMG/Rifle/Sniper/MG/Gear/Knives), then buy (knives swap free) · Keyboard: category number, then gun number · 0 / Esc back · B close · T attachments"], ["關閉（回到遊戲）", "Close (back to game)"], ["戰術配件（T）", "Attachments (T)"], ["戰術配件", "Attachments"], ["配件在這裡購買＋管理：點選或按數字鍵 1-5 購買／裝卸／開關效果 · 購買或裝上後自動啟用效果（消音、雷射自動開啟）· T / Esc 關閉", "Buy and manage attachments here: click or press 1-5 to buy/equip/toggle · Effects turn on automatically when bought/equipped (suppressor, laser) · T / Esc close"], ["計分板", "Scoreboard"], ["暫停", "Paused"], ["回到遊戲", "Resume"], ["設定（ESC）", "Settings (ESC)"], ["效能模式", "Performance"], ["解析度縮放", "Resolution Scale"], ["FPS 上限", "FPS Cap"], ["滑鼠靈敏度", "Mouse Sensitivity"], ["視野 FOV", "FOV"], ["買槍選單（B）", "Buy Menu (B)"], ["重置練習統計與彈孔", "Reset Practice Stats & Bullet Holes"], ["離開到主選單", "Quit to Main Menu"], ["按住蹲下、放開站起 ·", "Hold to crouch, release to stand ·"], ["趴下／站起 ·", "prone/stand ·"], ["往上／往下循環切換武器 ·", "cycle weapons up/down ·"], ["切槍", "switch weapons"], ["丟出目前的槍（要撿地上的槍先丟掉同類的，再走過去自動撿；回合結束時間也可撿，帶到下一回合）·", "drop current gun (drop your same-slot gun first, then walk over a ground gun to pick it up; also works during round-end time and carries to the next round) ·"], ["拿投擲物（左鍵長按蓄力丟更遠、右鍵輕丟，再按 4 切換高爆/閃光/煙霧） · 連射會飄，往下拉滑鼠壓槍 · 狙擊右鍵兩段變焦循環", "grenades (hold LMB to charge a longer throw, RMB light toss, press 4 again to switch HE/Flash/Smoke) · Spray climbs — pull down to control · Sniper RMB cycles two zoom levels"], ["霰彈槍", "Shotgun"], ["衝鋒槍", "SMG"], ["狙擊槍", "Sniper"], ["機槍", "Machine Gun"], ["小刀", "Knife"], ["手槍", "Pistol"], ["步槍", "Rifle"], ["裝備", "Gear"], ["刀種", "Knives"], ["蝴蝶刀", "Butterfly Knife"], ["爪刀", "Karambit"], ["M2 刺刀", "M2 Bayonet"], ["武士刀", "Katana"], ["開山刀", "Machete"], ["鐮刀", "Sickle"], ["戰錘", "War Hammer"], ["M9 刺刀", "M9 Bayonet"], ["購買之前裝備", "Rebuy Previous Gear"], ["購買區域", "Buy Zone"], ["不在購買區域", "Outside Buy Zone"], ["爆裂弩", "Explosive Crossbow"], ["截短霰彈槍", "Sawed-Off"], ["左輪手槍", "Revolver"], ["殭屍手爪", "Zombie Claws"], ["投擲物", "Grenades"], ["高爆手榴彈", "HE Grenade"], ["閃光彈", "Flashbang"], ["煙霧彈", "Smoke Grenade"], ["防彈衣", "Armor"], ["拆彈包（CT）", "Defuse Kit (CT)"], ["消音手槍", "Suppressed Pistol"], ["沙漠之鷹", "Desert Eagle"], ["雙槍", "Dual"], ["泵動霰彈槍", "Pump Shotgun"], ["自動霰彈槍", "Auto Shotgun"], ["戰鬥霰彈槍", "Combat Shotgun"], ["消音衝鋒槍", "Suppressed SMG"], ["全自動手槍", "Full-Auto Pistol"], ["左輪", "Revolver"], ["反器材狙擊", "Anti-Materiel Sniper"], ["連狙", "Semi-Auto Sniper"], ["輕狙", "Light Sniper"], ["野牛", "Bizon"], ["左鍵輕揮 · 右鍵重刺", "LMB light slash · RMB heavy stab"], ["按住左鍵連續揮爪感染 · 右鍵重爪扇形抓（距離已縮短，較慢）", "Hold LMB to claw and infect · RMB heavy claw fan grab (shorter reach, slower)"], ["T 預設手槍", "T default pistol"], ["CT 預設 · 內建消音", "CT default · built-in suppressor"], ["均衡可靠", "Balanced and reliable"], ["一槍爆頭", "One-shot headshot"], ["CT 限定 · 高穿透", "CT only · high penetration"], ["T 限定 · 左右交替開火", "T only · alternating fire"], ["近距離一槍斃命 · 逐發裝彈，裝彈中可馬上開槍", "One-shot kill up close · shell-by-shell reload, fire to interrupt"], ["全自動霰彈壓制 · 逐發裝彈，裝彈中可馬上開槍", "Full-auto shotgun suppression · shell-by-shell reload, fire to interrupt"], ["CT 限定 · 消音快跑", "CT only · suppressed, fast"], ["T 限定 · 射速狂野很飄", "T only · wild fire rate, lots of spread"], ["便宜好掃射", "Cheap and spray-friendly"], ["慢射速大威力", "Slow fire, big damage"], ["50 發大彈匣掃射", "50-round mag spray"], ["T 限定 · 便宜步槍", "T only · cheap rifle"], ["CT 限定 · 犢牛式步槍", "CT only · bullpup rifle"], ["T 限定 · 威力大後座大", "T only · high damage, high recoil"], ["CT 限定 · 穩準貴", "CT only · steady, accurate, pricey"], ["T 限定 · 右鍵變焦瞄準", "T only · RMB zoom"], ["CT 限定 · 犢牛式+瞄準鏡", "CT only · bullpup + scope"], ["輕快 · 右鍵兩段變焦", "Light and fast · RMB two zoom levels"], ["一槍斃命 · 右鍵兩段變焦", "One-shot kill · RMB two zoom levels"], ["CT 限定 · 半自動連狙", "CT only · semi-auto sniper"], ["T 限定 · 半自動連狙，木托經典 · 右鍵兩段變焦", "T only · semi-auto sniper, classic wood stock · RMB two zoom levels"], ["T 限定 · 半自動連狙", "T only · semi-auto sniper"], ["100 發彈鏈 · 趴下最穩", "100-round belt · steadiest prone"], ["CSO 經典 · 超高射速彈幕 · 150 發彈鏈，趴下壓槍最穩", "CSO classic · extreme fire-rate barrage · 150-round belt, steadiest prone"], ["全自動手槍 · 近距離潑水壓制", "Full-auto pistol · close-range suppression"], ["大口徑左輪 · 一槍重傷，轉輪逐發裝彈", "Large-caliber revolver · heavy hits, shell-by-shell reload"], ["泵動重霰彈 · 9 彈丸近距離秒殺 · 逐發裝彈可中斷開槍", "Heavy pump shotgun · 9 pellets, point-blank kill · interruptible shell reload"], ["彈鼓全自動霰彈 · 逐發裝彈可中斷開槍", "Drum-fed full-auto shotgun · interruptible shell reload"], ["CT 限定 · 高射速低後座，跑打穩定", "CT only · fast fire, low recoil, stable on the move"], ["T 限定 · 螺旋彈筒 64 發，掃射不用常換彈", "T only · 64-round helical mag, rarely reloads"], ["CT 限定 · 大口徑重步槍，沙色槍身威力大", "CT only · large-caliber heavy rifle, desert finish"], ["T 限定 · 高射速精準步槍", "T only · fast, accurate rifle"], ["模組化步槍 · 內建瞄具右鍵變焦", "Modular rifle · built-in optic, RMB zoom"], ["一槍斃命 · 後座巨大移速慢，右鍵兩段變焦", "One-shot kill · huge recoil, slow move · RMB two zoom levels"], ["經典通用機槍 · 100 發彈鏈大威力", "Classic GPMG · 100-round belt, heavy damage"], ["左鍵長按蓄力丟更遠、右鍵輕丟", "Hold LMB to charge a longer throw, RMB light toss"], ["蝴蝶刀：CS2 風格原創拔刀（閉合入鏡→甩柄翻刃→反手接柄定位）、檢視雙柄輪轉拋接秀刃 · 輕揮 45 / 重刺 95 · 揮法：八字甩刀連環斜劈、重擊旋轉刺", "Butterfly Knife: CS2-style original draw (closed rise, handle flip, reverse catch) & inspect twirl-toss · Light 45 / Heavy 95 · figure-eight slashes, spinning stab"], ["CS2 風格原創：閉合甩柄翻刃拔刀、檢視雙柄輪轉拋接 · 速度均衡", "CS2-style original: closed flip draw, inspect handle twirl & toss · balanced speed"], ["蝴蝶刀：拔刀甩刀展開、檢視轉刀 · 輕揮 45 / 重刺 95 · 速度均衡", "Butterfly: flip-open draw, spin inspect · Light 45 / Heavy 95 · balanced speed"], ["爪刀：彎爪刃+指環，拔刀繞指環轉刀入握、檢視轉刀、揮砍連環勾劃 · 輕揮 40 / 重刺 85 · 揮速最快、跑速最快、距離稍短", "Karambit: curved claw + ring, ring-spin draw and inspect, chained slashes · Light 40 / Heavy 85 · fastest swing and run speed, shorter reach"], ["M2 刺刀：長直刃+護手+皮革疊柄，拔刀上翻正握、檢視翻刃、重刺長距離突進 · 輕揮 55 / 重刺 110 · 傷害距離最高、揮速較慢", "M2 Bayonet: long straight blade + guard + leather grip, flip-up draw, blade-flip inspect, long heavy lunge · Light 55 / Heavy 110 · highest damage and reach, slower swing"], ["拔刀甩刀展開、檢視轉刀 · 速度均衡", "Flip-open draw, spin inspect · balanced speed"], ["彎爪刃+指環，拔刀繞指環轉刀入握、檢視轉刀 · 揮速跑速最快、距離稍短", "Curved claw + ring, ring-spin draw/inspect · fastest swing and run, shorter reach"], ["長直刃+護手+皮革疊柄，拔刀上翻正握、檢視翻刃 · 傷害距離最高、揮速較慢", "Long blade + guard + leather grip, flip-up draw/inspect · highest damage/reach, slower swing"], ["受傷減半", "Halves damage taken"], ["按 4 拿出，左鍵長按蓄力丟更遠、右鍵輕丟", "Press 4, hold LMB to charge a longer throw, RMB light toss"], ["致盲看向爆炸的人（Bot 也會被閃），按 4 切換種類", "Blinds anyone looking at the blast (Bots too); press 4 to switch type"], ["產生煙霧遮擋視線（Bot 也看不穿），按 4 切換種類", "Smoke blocks vision (Bots can't see through); press 4 to switch type"], ["拆彈速度加倍", "Defuse twice as fast"], ["消音器", "Suppressor"], ["紅點瞄準鏡", "Red Dot Sight"], ["雷射瞄準器", "Laser Sight"], ["前握把", "Foregrip"], ["擴充彈匣", "Extended Mag"], ["降噪減閃光，傷害微降", "Less noise/flash, slightly less damage"], ["右鍵紅點瞄準，移動稍慢", "RMB red-dot aim, slightly slower move"], ["腰射更準，但光點會暴露位置", "Better hip fire, but the dot gives you away"], ["大幅減後座，移動稍慢", "Much less recoil, slightly slower move"], ["子彈 +50%，換彈變慢、移動變慢", "+50% ammo, slower reload and move"], ["特種部隊", "Special Forces"], ["防爆警察", "Bomb Squad"], ["特警突擊隊", "SWAT Assault"], ["山地巡邏隊", "Mountain Patrol"], ["城市武裝", "Urban Ops"], ["沙漠武裝", "Desert Ops"], ["赤鳳武裝", "Crimson Ops"], ["游擊隊", "Guerrilla"], ["小隊長", "Squad Leader"], ["藍灰作戰服 · 頭盔護目鏡", "Blue-grey fatigues · helmet & goggles"], ["重型防爆衣 · 防護面罩", "Heavy bomb suit · face shield"], ["全黑裝備 · 巴拉克拉法帽", "All-black gear · balaclava"], ["橄欖綠 · 鴨舌帽耳機", "Olive drab · cap & headset"], ["灰黑街頭裝 · 鴨舌帽口罩", "Grey streetwear · cap & mask"], ["土黃作戰服 · 紅頭巾面罩", "Tan fatigues · red bandana mask"], ["沙漠迷彩 · 頭巾墨鏡", "Desert camo · headscarf & shades"], ["深紅黑配色 · 兜帽面罩", "Crimson-black · hood & mask"], ["dust2 沙漠小鎮", "dust2 Desert Town"], ["italy 義大利小鎮", "italy Italian Town"], ["assault 倉庫攻防", "assault Warehouse"], ["train 火車站", "train Train Station"], ["nuke 核電廠", "nuke Nuclear Plant"], ["inferno 古堡小鎮", "inferno Old Town"], ["office 辦公大樓", "office Office Building"], ["中路 Mid 狙擊對打", "Mid Sniper Duel"], ["練習靶場", "Practice Range"], ["房間玩家 · 真人", "Room Players · Humans"], ["（還沒有人）", "(nobody yet)"], ["房主", "Host"], ["←你", "← you"], ["Bot 補位：CT ×", "Bots filling: CT ×"], ["Bot 補位 ×", "Bots filling ×"], ["先贏", "First to"], ["買槍時間", "Buy time"], ["初始資金", "Starting money"], ["武器限定", "Weapon limits"], ["（房主設定）", "(host settings)"], ["正在建立房間…", "Creating room…"], ["房間建立成功！把代碼給朋友，等他們加入後按「開始遊戲」（也可以先開始，朋友中途加入）。", "Room created! Share the code and press Start when friends join (or start now; they can join mid-game)."], ["建立房間失敗：", "Failed to create room: "], ["。可先玩單機模式。", ". Try single player for now."], ["連不上連線伺服器（PeerJS broker）。請檢查網路後重試，或先玩單機模式打 Bot。", "Can't reach the connection server (PeerJS broker). Check your network and retry, or play solo vs Bots."], ["連線錯誤（", "Connection error ("], ["）。請重試，或先玩單機模式打 Bot。", "). Retry, or play solo vs Bots."], ["與連線伺服器斷線，嘗試重連中…", "Disconnected from connection server, reconnecting…"], ["連線元件載入失敗（可能沒有網路）。你可以先玩單機模式打 Bot，之後再試連線。", "Connection component failed to load (maybe no network). Play solo vs Bots for now and retry online later."], ["練習靶場是單人模式：請按「單人開始」進靶場，或改選爆破/人質模式再開房間。", "Practice Range is solo only: press Play Solo, or pick Bomb/Hostage mode to host a room."], ["請輸入 6 碼房間代碼。", "Enter the 6-digit room code."], ["正在連線到房間", "Connecting to room"], ["連線失敗：", "Connection failed: "], ["連不上房間", "Can't reach room"], ["：代碼可能錯誤、房主已離開，或網路不通。請確認代碼後重試，或先玩單機模式打 Bot。", ": wrong code, host left, or network issue. Check the code and retry, or play solo vs Bots."], ["已加入房間，進入遊戲中…", "Joined the room, entering game…"], ["已加入房間", "Joined room"], ["（你是", "(you are"], ["），等房主開始遊戲…", "), waiting for the host to start…"], ["連線被關閉：房間可能不存在或房主已離開。請確認代碼，或先玩單機模式。", "Connection closed: the room may not exist or the host left. Check the code, or play solo."], ["）。請確認代碼後重試，或先玩單機模式打 Bot。", "). Check the code and retry, or play solo vs Bots."], ["找不到這個房間代碼，房主可能還沒建立或已離開。", "Room code not found; the host may not have created it yet or has left."], ["房主已離開，房間結束。你可以建立新房間或玩單機模式。", "The host left; room closed. Create a new room or play solo."], ["已離開對局，回到主選單。", "Left the match, back to main menu."], ["拒絕", "Rejected"], ["加入：版本不一致（對方 v", " — version mismatch (theirs v"], [" / 房主 v", " / host v"], ["），請對方更新到 v", "), ask them to update to v"], ["再加入。", "and rejoin."], ["版本不一致，不能連線：你的版本 v", "Version mismatch, can't connect: yours v"], ["、房主版本 v", ", host v"], ["。請更新到 v", ". Update to v"], ["（重新整理取得最新版）後再加入。", "(refresh for the latest) and rejoin."], ["。請房主更新到 v", ". Ask the host to update to v"], ["（重新整理取得最新版）後再開房。", "(refresh for the latest) and host again."], ["舊版", "old version"], ["加入了大廳（", "joined the lobby ("], ["加入了遊戲（", "joined the game ("], ["離開了大廳（", "left the lobby ("], ["離開了遊戲", "left the game"], ["）！等朋友到齊按「開始遊戲」。", ")! Press Start when everyone's here."], ["）。等房主開始遊戲…", "). Waiting for the host…"], ["接管了隊友 Bot", "took over a teammate Bot"], ["你接管了隊友 Bot", "You took over a teammate Bot"], ["買槍時間由房主設定：", "Buy time set by host: "], ["秒（加入玩家同步房主設定）。", "s (synced from host)."], ["買槍時間已改為", "Buy time set to "], ["秒，已同步給大廳玩家。", "s, synced to lobby."], ["初始資金由房主設定：$", "Starting money set by host: $"], ["（加入玩家同步房主設定）。", "(synced from host)."], ["初始資金已改為 $", "Starting money set to $"], ["，已同步給大廳玩家。", ", synced to lobby."], ["武器限定由房主設定：", "Weapon limits set by host: "], ["武器限定已改為：", "Weapon limits set to: "], ["武器限定至少要保留一種分類。", "Keep at least one weapon category allowed."], ["（全分類）", "(all categories)"], ["已複製！", "Copied!"], ["你加入了戰局", "You joined the match"], ["（人質模式）", "(Hostage)"], ["（殲滅模式）", "(Elimination)"], ["（殭屍模式）", "(Zombie)"], ["買槍時間（B）· CT", "Buy time (B) · CT"], ["最終比分 CT", "Final score CT"], ["贏得比賽！", "wins the match!"], ["你被打死了", "You were killed"], ["你被", "Killed by "], ["擊殺", "kills"], ["爆頭擊倒！", "Headshot kill!"], ["背刺！一擊必殺", "Backstab! Instant kill"], ["你擊殺了隊友！", "You killed a teammate!"], ["友軍傷害開啟中，扣 $300", "Friendly fire is on, -$300"], ["殺害人質扣 $1500", "Killed a hostage, -$1500"], ["救援者 +$1000", "Rescuer +$1000"], ["人質已救出！（", "Hostage rescued! ("], ["存活人質全數救出", "All surviving hostages rescued"], ["人質全數死亡，改殲滅戰！", "All hostages dead — elimination now!"], ["回合繼續，殲滅對方全隊才獲勝", "Round continues; wipe out the enemy team to win"], ["人質全死殲滅戰：CT 全滅", "Hostages dead, elimination: CT wiped out"], ["人質全死殲滅戰：T 全滅", "Hostages dead, elimination: T wiped out"], ["殲滅：CT 全滅", "Elimination: CT wiped out"], ["殲滅：T 全滅", "Elimination: T wiped out"], ["CT 全滅", "CT wiped out"], ["T 全滅", "T wiped out"], ["時間到，CT 守住", "Time up, CT holds"], ["時間到，人質未救出", "Time up, hostages not rescued"], ["時間到，存活 CT", "Time up, surviving CT"], ["，人數多者勝", ", more players wins"], ["C4 已裝設在", "C4 planted at"], ["點！", "!"], ["35 秒後引爆", "Detonates in 35s"], ["C4 已拆除！", "C4 defused!"], ["C4 已拆除", "C4 defused"], ["C4 掉落了！", "C4 dropped!"], ["C4 引爆", "C4 detonated"], ["你撿起了 C4", "You picked up the C4"], ["T 方撿起炸彈繼續進攻", "T picked up the bomb and pushes on"], ["你帶著 C4：到 A 點或 B 點裝彈", "You have the C4: plant at Site A or B"], ["到 A 點或 B 點按住 E 裝彈", "Hold E at Site A or B to plant"], ["按住 E 拆除 C4", "Hold E to defuse C4"], ["按住 E 裝設 C4", "Hold E to plant C4"], ["按住「互動」拆除 C4", "Hold Interact to defuse C4"], ["按住「互動」裝設 C4", "Hold Interact to plant C4"], ["靠近人質（矮小鮮明服裝，小地圖綠色 H）即可帶領跟隨", "Walk up to a hostage (small, bright clothes, green H on minimap) to lead them"], ["人質被帶走時靠近按 E 帶回原點守住", "If a hostage was taken, press E near them to bring them back to their origin"], ["帶人質回 CT 出生點的綠色救援圈", "Bring hostages to the green rescue zone at CT spawn"], ["帶回 CT 出生點綠色救援圈", "Bring them to the green rescue zone at CT spawn"], ["把人質帶回原點守住，別讓 CT 搶回去", "Bring hostages back to their origin; don't let CT take them back"], ["帶回人質原點守住，別讓 CT 搶回去", "Take them back to their origin and guard them; don't let CT take them back"], ["人質跟隨你", "Hostage following you"], ["你帶走了人質", "You took a hostage"], ["你搶回了人質", "You recovered a hostage"], ["你搶走了人質", "You grabbed a hostage"], ["CT 救人質回綠色救援圈 · T 守原點、帶回被帶走的人質", "CT: rescue hostages to the green zone · T: guard the origin, bring taken hostages back"], ["純殲滅：殺光對方全隊獲勝（無炸彈、無人質）· CT", "Elimination: wipe out the enemy team (no bomb/hostages) · CT"], ["按 B 買槍，回合即將開始", "Press B to buy; round starting soon"], ["按「買槍」買裝備，回合即將開始", "Tap Buy for gear; round starting soon"], ["點一下畫面鎖定滑鼠", "Click to lock mouse"], ["WASD 移動 · B 買槍", "WASD move · B buy"], ["繼續戰鬥！（點畫面鎖定滑鼠）", "Keep fighting! (click to lock mouse)"], ["繼續戰鬥！", "Keep fighting!"], ["遊戲進行中，確定要離開嗎？", "Game in progress — leave anyway?"], ["確定要離開目前對局並關閉遊戲嗎？將回到主選單。", "Leave this match and close the game? You'll return to the main menu."], ["確定要關閉 Counter-Strike AI 嗎？視窗將直接關閉", "Close Counter-Strike AI? The window will close"], ["，目前對局會結束", ", ending the current match"], ["確定要關閉 Counter-Strike AI 嗎？網頁版將嘗試關閉分頁，無法關閉時回到主選單。", "Close Counter-Strike AI? The web version will try to close the tab, or return to the main menu."], ["確定要關閉 Counter-Strike AI 嗎？", "Close Counter-Strike AI?"], ["已要求關閉視窗；若視窗還在，請按視窗右上角 ✕。", "Close requested; if the window is still here, click ✕ at top-right."], ["瀏覽器不允許網頁自行關閉分頁，請手動關閉此分頁即可離開 Counter-Strike AI。", "The browser won't let the page close its own tab; close this tab manually to leave Counter-Strike AI."], ["觀戰", "Spectating"], ["第一人稱觀戰", "First-person spectate"], ["第三人稱觀戰", "Third-person spectate"], ["第一人稱", "First Person"], ["第三人稱", "Third Person"], ["· 點一下看下一位 · C 切換視角", "· click for next · C switch view"], ["）· 點一下看下一位 · C 切換視角", ") · click for next · C switch view"], ["按 C/V 切換視角 · F 接管 Bot", "C/V switch view · F take over Bot"], ["按 F 接管隊友 Bot · C 切換觀戰視角", "F take over teammate Bot · C switch spectate view"], ["· F 接管 Bot", "· F take over Bot"], ["沒有可接管的隊友 Bot", "No teammate Bot to take over"], ["無可接管 Bot", "No Bot to take over"], ["正在接管隊友 Bot…", "Taking over teammate Bot…"], ["你已陣亡，下一回合重生", "You're dead; respawn next round"], ["爆頭永久死亡，觀戰到回合結束 ·", "Headshot death is permanent; spectate until round end ·"], ["殭屍模式觀戰中（點一下看下一位）", "Spectating Zombie mode (click for next)"], ["買好槍找守點！約 18 秒後隨機玩家變殭屍母體", "Buy guns and hold a spot! A random player becomes the zombie mother in ~18s"], ["12 秒後殭屍母體出現", "Zombie mother appears in 12s"], ["（殭屍模式全員先當人類）", "(everyone starts human in Zombie mode)"], ["殭屍出現！人類快守點/逃跑", "Zombies are here! Humans, hold or run"], ["變成殭屍母體！", "became the zombie mother!"], ["🧟 你變成殭屍母體！", "🧟 You are the zombie mother!"], ["🧟 你被感染成殭屍！", "🧟 You were infected!"], ["被感染了！", "was infected!"], ["去抓人類！", "Go catch humans!"], ["繼續感染人類（爆頭擊殺永久死亡）", "Keep infecting humans (headshot kills are permanent)"], ["血厚跑得快 · 左鍵揮爪感染 · 右鍵重爪 · 被爆頭擊殺不會復活", "Tanky and fast · LMB claw to infect · RMB heavy claw · headshot death = no respawn"], ["左鍵揮爪感染 · 右鍵重爪 · 被爆頭擊殺不會復活", "LMB claw to infect · RMB heavy claw · headshot death = no respawn"], ["3 秒後在隨機出生點以殭屍復活（爆頭才會永久死亡）", "Respawn as zombie at a random spawn in 3s (only headshots kill permanently)"], ["3 秒後於隨機出生點復活", "Respawn at a random spawn in 3s"], ["3 秒後隨機出生點復活", "Respawn at random spawn in 3s"], ["秒後隨機出生點復活 ·", "s until random-spawn respawn ·"], ["🧟 你在隨機出生點復活了！", "🧟 You respawned at a random spawn!"], ["爆頭永久死亡，屍體倒地後消失", "Headshot death is permanent; body disappears"], ["💀 爆頭擊殺殭屍", "💀 Headshot zombie kill"], ["殭屍全數爆頭擊殺，人類獲勝", "All zombies headshot-killed; humans win"], ["全員感染，殭屍獲勝", "Everyone infected; zombies win"], ["殭屍感染獲勝", "Zombies win by infection"], ["人類存活獲勝", "Humans survive and win"], ["時間到，人類存活獲勝", "Time up; surviving humans win"], ["人類剩", "Humans left"], ["人類 —", "Humans —"], ["殭屍 —", "Zombies —"], ["🧟 母體", "🧟 Mother"], ["🧟 殭屍", "🧟 Zombie"], ["🧟 爬梯中：W 上爬追人 · S 下爬 · 空白跳離", "🧟 Climbing: W up to chase · S down · Space jump off"], ["🧟 爬上高點了", "🧟 Reached high ground"], ["已爬上高點", "Reached high ground"], ["爬梯中：W 上爬 · S 下爬 · 空白跳離", "Climbing: W up · S down · Space jump off"], ["面對梯子按 W 爬上屋頂/高台", "Face a ladder and press W to climb to roofs/high ground"], ["面對梯子按 W 爬上去抓人", "Face a ladder and press W to climb up and catch them"], ["往前推搖桿爬梯上高點", "Push joystick forward to climb to high ground"], ["往前推搖桿爬梯追人", "Push joystick forward to climb and chase"], ["小心被狙擊，梯子在小地圖黃色 H", "Watch for snipers; ladders are yellow H on the minimap"], ["練習場全免費：先點分類再選（手槍/霰彈/衝鋒/步槍/狙擊/機槍/裝備/刀種）· 0 / Esc 返回分類 · B 關閉 · 配件按 T", "Practice is all free: pick a category first (Pistol/Shotgun/SMG/Rifle/Sniper/MG/Gear/Knives) · 0 / Esc back · B close · T attachments"], ["中路 Mid 無限金錢：隨時免費買裝備（不限購買時間、全槍種開放）· 先點分類再選 · 0 / Esc 返回分類 · B 關閉 · 配件按 T", "Mid duel, unlimited money: free gear anytime (no buy timer, all guns) · Pick a category first · 0 / Esc back · B close · T attachments"], ["· 先點分類再選槍 · 0 / Esc 返回分類 · B 關閉 · 配件按 T", "· Pick a category, then a gun · 0 / Esc back · B close · T attachments"], ["買槍時間：回合開始前與開局", "Buy time: before the round and the first"], ["秒內可購買", "s after GO"], ["（殭屍 +10 秒）", "(Zombie +10s)"], ["⚠ 現在不是購買時間（回合開始前與開局", "⚠ Not buy time now (before the round and first"], ["秒內可買）· 仍可點分類看槍 · 配件按", "s) · You can still browse categories · Attachments"], ["秒內可買", "s"], ["、換刀", ", knife swap"], ["）· 返回分類", ") · back to categories"], ["點選分類進入子選單再購買（鍵盤按", "Pick a category to open its submenu (keyboard"], ["選分類，", "for category,"], ["是刀種）· 剩餘可買", "is knives) · Buy time left"], ["秒 · 關閉 · 配件按", "s · close · attachments"], ["← 返回分類（0）", "← Back to Categories (0)"], ["點刀免費更換刀種，或按數字鍵", "Click a knife to swap free, or press number"], ["· 目前使用中：", "· Currently using: "], ["點槍購買，或按數字鍵", "Click a gun to buy, or press number"], ["· 買完可繼續買（裝備/投擲物）·", "· Keep buying after (gear/grenades) ·"], ["返回分類", "back to categories"], ["種 ·", "types ·"], ["免費更換", "free swap"], ["點我進入 →", "tap to open →"], ["非購買時間", "Not buy time"], ["錢不夠", "Not enough money"], ["已滿", "Full"], ["· 可購買", "· can buy"], ["· 非購買時間", "· not buy time"], ["已購買（原價 $", "Bought (list $"], ["已更換刀種：", "Knife swapped: "], ["價格 $", "Price $"], ["傷害", "Damage"], ["射速", "Fire rate"], ["/分", "/min"], ["彈匣", "Mag"], ["後座", "Recoil"], ["移速", "Move speed"], ["散布", "Spread"], ["噪音", "Noise"], ["輕揮", "Light"], ["重刺", "Heavy"], ["（背刺必殺）· 距離", "(backstab = instant kill) · Reach"], ["揮速", "Swing rate"], ["目前槍枝有效數值：傷害", "Current gun stats: Damage"], ["效果數值：", "Effect stats: "], ["先切換到槍枝（按 1 主武／2 手槍），再買或裝配件。", "Switch to a gun first (1 primary / 2 pistol), then buy/equip attachments."], ["配件買一次即可在不同槍之間裝卸；購買或裝上後效果自動開啟，不用再另外啟用。", "Buy once, move between guns freely; effects turn on automatically when bought/equipped."], ["目前使用中：", "Currently using: "], ["已裝備", "Equipped"], ["○ 已擁有 · 未裝備", "○ Owned · not equipped"], ["○ 已擁有未裝備", "○ Owned, not equipped"], ["已擁有 · 未裝上", "Owned · not equipped"], ["未擁有", "Not owned"], ["不相容", "Incompatible"], ["目前槍不能裝此配件", "This gun can't take that attachment"], ["未擁有 · 現在不是購買時間（回合開始前與開局", "Not owned · not buy time (before round and first"], ["未擁有 · 購買後自動裝上並啟用效果", "Not owned · auto-equips and activates on purchase"], ["未擁有 · 錢不夠（需要 $", "Not owned · not enough money (need $"], ["已裝上 · 消音效果開啟中", "Equipped · suppressor ON"], ["已裝上 · 消音效果關閉", "Equipped · suppressor OFF"], ["開啟消音效果", "Turn Suppressor On"], ["關閉消音效果", "Turn Suppressor Off"], ["已裝上 · 雷射開啟中", "Equipped · laser ON"], ["已裝上 · 雷射關閉", "Equipped · laser OFF"], ["開啟雷射", "Turn Laser On"], ["關閉雷射", "Turn Laser Off"], ["顯示雷射光點", "Show laser dot"], ["已裝上 · 效果生效中", "Equipped · effect active"], ["購買並裝上", "Buy & Equip"], ["裝上（自動啟用效果）", "Equip (auto-activates)"], ["卸下", "Unequip"], ["CT 存活", "CT alive"], ["T 存活", "T alive"], ["人質 已救", "Hostages rescued"], ["人質 HP", "Hostage HP"], ["（復活中", "(respawning"], ["受傷了！", "is hurt!"], ["死亡！", "died!"], ["沒有投擲物", "No grenades"], ["在買槍選單（B）購買手榴彈/閃光彈/煙霧彈", "Buy HE/Flash/Smoke in the buy menu (B)"], ["沒有手榴彈", "No HE grenade"], ["在買槍選單購買（$300），按 4 拿出", "Buy in the buy menu ($300), press 4 to equip"], ["左鍵長按蓄力丟更遠 · 右鍵輕丟 · 再按 4 切換種類", "Hold LMB to charge a longer throw · RMB light toss · press 4 to switch type"], ["（再按 4 切換種類）", "(press 4 to switch type)"], ["投擲物不能丟，左鍵長按蓄力丟出", "Grenades can't be dropped; hold LMB to throw"], ["殭屍手爪不能丟", "Zombie claws can't be dropped"], ["按 G 丟出目前的槍", "Press G to drop current gun"], ["走到槍上撿回，或讓隊友撿", "Walk over it to pick it back up, or let a teammate take it"], ["（走到槍上撿回）", "(walk over it to pick back up)"], ["丟出", "Dropped "], ["撿起", "Picked up "], ["先按「丟槍」丟掉目前的槍，再走過去自動撿：", "Drop your current gun first (Drop button), then walk over to pick up: "], ["先按 G 丟掉目前的槍，再走過去自動撿：", "Press G to drop your current gun first, then walk over to pick up: "], ["走過去自動撿：", "Walk over to pick up: "], ["被閃光彈致盲！", "Blinded by flashbang!"], ["轉身避開爆炸方向可減輕", "Turn away from the blast to reduce it"], ["無限金錢 ∞（中路 Mid）", "Unlimited money ∞ (Mid)"], ["練習場免費", "Practice free"], ["大地图 ·", "Big Map ·"], ["練習靶場", "Practice Range"], ["射擊", "Shots"], ["命中率", "Accuracy"], ["爆頭率", "Headshot rate"], ["· 命中", "· hits"], ["· 連續命中", "· streak"], ["（最佳", "(best"], ["擊倒", "Knockdowns"], ["擊倒靶子", "Target knocked down"], ["爆頭靶：要打頭！", "Headshot target: hit the head!"], ["固定靶", "Fixed Target"], ["移動靶", "Moving Target"], ["爆頭靶", "Headshot Target"], ["B 免費拿所有槍 · T 配件 · 固定/移動/爆頭靶 · 牆面看彈孔練壓槍", "B free guns · T attachments · fixed/moving/headshot targets · check bullet holes to practice recoil"], ["）<br>B 免費拿槍 · T 配件", ")<br>B free guns · T attachments"], ["練習統計已重置", "Practice stats reset"], ["彈孔已清除，重新開始", "Bullet holes cleared, starting fresh"], ["你是房主，代碼", "You are host, code"], ["（遊戲不會暫停）", "(game does not pause)"], ["多人連線中（遊戲不會暫停）", "Online multiplayer (game does not pause)"], ["回合", "Round"], ["· 初始資金 $", "· Starting money $"], ["· 買槍時間", "· Buy time"], ["· 武器限定", "· Weapon limits"], ["玩家", "Player"], ["金錢", "Money"], ["狀態", "Status"], ["存活", "Alive"], ["陣亡", "Dead"], ["←你", "← you"], ["限定", "only"], ["真人", "Humans"], ["人類", "Humans"], ["殭屍", "Zombies"], ["人質", "Hostage"], ["存活", "alive"], ["死亡", "deaths"], ["擊殺", "kills"], ["命中", "hits"], ["錯誤: ", "Error: "], ["連線失敗：", "Connection failed: "], ["拒絕", "Rejected"], ["爆破模式", "Bomb"], ["人質模式", "Hostage"], ["殭屍模式", "Zombie"], ["練習模式", "Practice"], ["右鍵兩段變焦", "RMB two zoom levels"], ["右鍵變焦", "RMB zoom"], ["右鍵紅點瞄準（裝上自動啟用）", "RMB red-dot aim (auto-enabled when equipped)"], ["右鍵紅點瞄準", "RMB red-dot aim"], ["換彈時間", "Reload time"], ["後座力", "Recoil"], ["全自動", "Full-auto"], ["再放大", "more zoom"], ["關鏡", "scope off"], ["開鏡", "scope"], ["靜步（無腳步聲但變慢）", "Silent walk (no footsteps, slower)"], ["靜步", "Silent walk"], ["雷射", "Laser"], ["紅點", "Red dot"], ["消音", "Suppressed"], ["握把", "Grip"], ["黃色梯子", "Yellow ladders"], ["快速切換上一把", "Quick-switch to previous weapon"], ["暫停/選單", "Pause/Menu"], ["趴下／站起", "prone/stand"], ["按住蹲下、放開站起", "Hold to crouch, release to stand"], ["觀戰中", "Spectating"], ["切換視角", "switch view"], ["死亡後接管隊友 Bot／活著時檢視槍枝", "Take over teammate Bot when dead / inspect weapon when alive"], ["計分板（顯示每位真人玩家 Ping）", "Scoreboard (shows each human player's Ping)"], ["切槍（主武/手槍/刀/手榴彈）", "Switch weapons (primary/pistol/knife/grenade)"], ["跑速", "Run speed"], ["蹲下走路、趴下爬行都沒有聲音", "Crouch-walking and prone crawling are silent"], ["不拿刀槍、只用雙手爪攻擊", "No guns or knives — claws only"], ["重刺（背刺一擊必殺）", "Heavy stab (backstab = instant kill)"], ["按住裝彈/拆彈", "hold to plant/defuse"], ["刀種在商店更換", "Knives swap in the shop"], ["剩餘可買", "Buy time left"], ["請確認代碼後重試，或先玩單機模式打 Bot。", "Check the code and retry, or play solo vs Bots."], ["請確認代碼後重試，或先玩單機模式。", "Check the code and retry, or play solo."], ["按 3 拔刀", "Press 3 for knife"], ["拿出投擲物", "Equip grenades"], ["切換高爆/閃光/煙霧", "switch HE/Flash/Smoke"], ["靜止或急停開鏡第一發打準心正中心，移動中開鏡射擊仍會歪", "Standing/counter-strafed scoped first shot hits crosshair center; moving scoped shots still stray"], ["爆頭擊殺則該回合永久死亡，屍體倒地後消失、不留屍體", "Headshot kills are permanent for the round; bodies disappear"], ["換彈（霰彈槍逐發裝彈，裝彈中按左鍵馬上開槍中斷）", "Reload (shotguns load shell by shell; LMB fires to interrupt)"], ["辦公室", "Office"], ["車庫", "Garage"], ["市場", "Market"], ["長街", "Long Street"], ["密道", "Tunnel"], ["倉庫", "Depot"], ["固定", "Fixed"], ["直線", "Aim"], ["對打", "Duel"], ["重爪", "Heavy claw"], ["站起", "Stand"], ["上爬", "climb up"], ["（免費）", "(Free)"], ["全免費", "all free"], ["免費", "Free"], ["配件按", "attachments"], ["關閉 · 配件", "close · attachments"], ["種）", " types)"], ["(關)", "(Off)"], ["：按", ": press "], ["單人開始", "Play Solo"], ["模式", "Mode"], ["檢視槍枝", "inspect weapon"], ["隊友", "teammates"], ["敵人", "enemies"], ["玩家設定", "Player Setup"], ["對局設定", "Match Setup"], ["規則與畫質", "Rules & Quality"], ["公開房間（列入公開列表，任何人可加入）", "Public room (listed publicly, anyone can join)"], ["公開房間列表", "Public Rooms"], ["重新整理列表", "Refresh List"], ["正在載入公開房間…", "Loading public rooms…"], ["目前沒有公開房間。勾選「公開房間」建立房間，或稍後再重新整理。", "No public rooms right now. Create one with \"Public room\" checked, or refresh later."], ["公開房間列表暫時連不上，稍後會自動重試；也可以用房間代碼加入。", "Public room list is unreachable; it will retry automatically. You can also join with a room code."], ["你的房間", "Your room"], ["遊戲中（可中途加入）", "In game (join mid-game)"], ["大廳等待中", "Waiting in lobby"], ["版本不同", "Different version"], ["玩法說明（點我展開）", "How to Play (tap to expand)"], ["比賽結束，已回到房間大廳。房主可調整設定後按「開始遊戲」再開一場。", "Match over — back in the room lobby. The host can adjust settings and press Start for another match."], ["比賽結束，已回到房間大廳，等房主開始下一場。", "Match over — back in the room lobby. Waiting for the host to start the next match."], ["比賽結束，已回到大廳。可調整設定後再開始一場。", "Match over — back in the lobby. Adjust settings and start another match."], ["比賽結束後自動回到房間大廳", "returning to the room lobby automatically"], ["收起說明", "Hide How to Play"],
+["聊天", "Chat"], ["防外掛（多人）", "Anti-Cheat (Multiplayer)"], ["玩法說明", "How to Play"], ["單機模式", "Single Player"], ["▶ 單機開始（打 Bot）", "▶ Play Solo (vs Bots)"], ["✕ 關閉遊戲", "✕ Quit Game"], ["關閉遊戲？", "Quit Game?"], ["確定關閉", "Yes, Quit"], ["取消，繼續玩", "Cancel, Keep Playing"], ["多人連線（免註冊）", "Multiplayer (no sign-up)"], ["建立房間（當房主）", "Create Room (Host)"], ["輸入 6 碼房間代碼", "Enter 6-digit room code"], ["加入房間", "Join Room"], ["公開房間（列入公開列表，任何人可加入）", "Public room (listed publicly, anyone can join)"], ["公開房間列表", "Public Rooms"], ["重新整理列表", "Refresh List"], ["正在載入公開房間…", "Loading public rooms…"], ["目前沒有公開房間。勾選「公開房間」建立房間，或稍後再重新整理。", "No public rooms right now. Create one with \"Public room\" checked, or refresh later."], ["公開房間列表暫時連不上，稍後會自動重試；也可以用房間代碼加入。", "Public room list is unreachable; it will retry automatically. You can also join with a room code."], ["你的房間", "Your room"], ["遊戲中（可中途加入）", "In game (join mid-game)"], ["大廳等待中", "Waiting in lobby"], ["版本不同", "Different version"], ["把這個代碼給朋友，請他在上面輸入後按「加入房間」：", "Share this code; friends enter it above and tap \"Join Room\":"], ["複製代碼", "Copy Code"], ["開始遊戲", "Start Game"], ["朋友加入大廳時，上面會即時顯示他的名字與隊伍，朋友那邊也看得到全名單。房主可以調整大廳的 Bot 數量補位；遊戲開始後朋友也能中途加入。房主離開房間就會結束。", "Friends appear above with name and team as soon as they join, and they see the full list too. The host can adjust Bot counts to fill teams; friends can join mid-game. If the host leaves, the room ends."], ["等房主開始遊戲，開始後會自動進場。上面是目前在大廳的所有人與隊伍，朋友加入/離開會即時更新。", "Waiting for the host to start — you'll enter automatically. Everyone in the lobby is listed above and updates live."], ["你的名字", "Your Name"], ["選擇陣營", "Team"], ["CT 反恐小組獲勝", "CT Wins"], ["T 恐怖分子獲勝", "T Wins"], ["CT 反恐小組", "CT"], ["T 恐怖分子", "T"], ["CT 反恐", "CT"], ["選擇角色", "Character"], ["CT 角色外觀（Bot 會隨機使用不同角色）", "CT characters (Bots pick random looks)"], ["T 角色外觀（Bot 會隨機使用不同角色）", "T characters (Bots pick random looks)"], ["角色外觀（Bot 會隨機使用不同角色）", "characters (Bots pick random looks)"], ["CT Bot 數量", "CT Bots"], ["選擇地圖", "Map"], ["Dust2 沙漠", "Dust2 Desert"], ["Italy 義大利", "Italy"], ["Assault 倉庫", "Assault"], ["Train 火車站", "Train"], ["Nuke 核電廠", "Nuke"], ["Inferno 小鎮", "Inferno"], ["Office 辦公室", "Office"], ["中路 Mid", "Mid"], ["遊戲模式", "Mode"], ["爆破模式", "Bomb"], ["人質模式", "Hostage"], ["殲滅模式", "Elimination"], ["殭屍模式 🧟", "Zombie 🧟"], ["殭屍模式（CSO 風格）", "Zombie Mode (CSO style)"], ["練習靶場", "Practice Range"], ["Bot 難度", "Bot Difficulty"], ["預設最高畫質；會卡再選低/自動，或進遊戲按 ESC 調整", "Highest quality by default; if it lags, pick Low/Auto or press ESC in game"], ["友軍傷害", "Friendly Fire"], ["多人由房主設定同步", "Synced from the host in multiplayer"], ["勝利回合數", "Rounds to Win"], ["先贏", "First to"], ["自訂秒", "Custom sec"], ["自訂", "Custom"], ["遊戲時間 = 每回合時間（1:00–5:00，殭屍模式人類撐到時間到勝）；買槍時間 = 每回合開局（GO）後還能買槍的秒數；初始資金最高 $32000。多人由房主在大廳調整、同步給所有加入玩家（殭屍模式買槍時間自動 +10 秒、初始資金至少 $10000）。", "Round time = time per round (1:00-5:00; in Zombie, humans win by surviving). Buy time = seconds after GO when you can still buy. Starting money max $32,000. In multiplayer the host sets these in the lobby for everyone (Zombie: +10s buy time, at least $10,000)."], ["武器限定", "Weapon Limits"], ["只限 CS 經典槍枝（排除新槍與 MG3）", "Classic CS guns only (no new guns / MG3)"], ["快速預設", "Presets"], ["全部開放", "All Allowed"], ["只限小刀", "Knife Only"], ["手槍戰", "Pistol Fight"], ["步槍戰", "Rifle Fight"], ["狙擊戰", "Sniper Fight"], ["點分類開/關本局可用的武器（至少保留一種）；「經典槍枝」只限 CS 經典槍、排除新槍與 MG3，可與分類一起用。防彈衣/拆彈包不受限定；專有小刀/手槍/步槍/霰彈/狙擊戰禁用投擲物（手榴彈/閃光彈/煙霧彈不能買也不能丟）。練習靶場與殭屍模式全開放。多人由房主設定同步。", "Tap categories to allow/block weapons (keep at least one). Classic Guns = original CS guns only, no new guns or MG3; can combine with categories. Armor/defuse kit unrestricted; throwables disabled in dedicated knife/pistol/rifle/shotgun/sniper fights. Practice and Zombie allow everything. Host settings sync in multiplayer."], ["經典槍枝", "Classic Guns"], ["按住蹲下、放開站起；", "Hold to crouch, release to stand; "], ["切換趴下／站起；", "toggle prone/stand; "], ["滑鼠滾輪", "Mouse wheel"], ["往上／往下循環切換武器", "cycle weapons up/down"], ["（數字鍵 1/2/3/4/5 也可切槍（5 拿 C4））。蹲下、趴下射擊更穩，連續射擊槍口會依每把槍的後座力彈道往上飄、左右擺，往下拉滑鼠壓槍可以控制。狙擊槍右鍵循環：開鏡 → 再放大 → 關鏡。", "(1/2/3/4 also switch). Crouching/prone is steadier; spray climbs and sways with recoil — pull the mouse down to control it. Sniper right-click cycles: scope → more zoom → off."], ["網頁版 · 七張 CS1.6 經典地圖（1:1 佈局）+ 倉庫火拼 + 中壢 Zhongli + 台北 Taipei + Vice City 罪惡都市 + 中路 Mid + 練習靶場 · 真人連線 + Bot · 爆破/人質/殲滅/殭屍/練習 · ESC 調效能/畫質/音量/靈敏度", "Web version · 7 CS 1.6 classic maps (1:1 layouts) + Warehouse Firefight + Zhongli + Taipei + aim duel + practice range · Online + Bots · Bomb/Hostage/Elimination/Zombie/Practice · ESC for performance/quality/volume/sensitivity"], ["Counter-Strike AI · v2.5.1 · CS1.6 經典地圖 1:1 佈局比例 · 原創材質重建", "Counter-Strike AI · v2.5.1 · CS 1.6 classic maps at 1:1 layout proportions · Original materials"], ["Bot 也會停步、蹲下或趴下射擊；移動中開槍較不準。", "Bots also stop still, crouch or go prone to shoot; firing on the move is less accurate."], ["（引擎內嵌單檔）", "(single-file engine)"], ["遊戲載入中…", "Loading…"], ["載入時間過長，遊戲可能載入失敗。", "Loading is taking too long; the game may have failed to load."], ["請關閉後重新開啟；若一直卡在這裡，請截圖回報。", "Close and reopen; if stuck here, screenshot and report."], ["請關閉後重新開啟；若持續發生請截圖回報。", "Close and reopen; if it keeps happening, screenshot and report."], ["（3D 引擎未載入）", "(3D engine not loaded)"], ["（3D 引擎已載入，遊戲初始化失敗）", "(3D engine loaded, game init failed)"], ["載入失敗：", "Load failed: "], ["未知錯誤", "unknown error"], ["WebGL 初始化失敗，3D 畫面無法啟動。", "WebGL init failed; 3D cannot start."], ["請更新顯示卡驅動，或在設定中開啟硬體加速後重開。", "Update your GPU driver or enable hardware acceleration, then restart."], ["此環境不支援全螢幕", "Fullscreen not supported here"], ["可改用瀏覽器選單的全螢幕", "Use your browser menu's fullscreen instead"], ["全螢幕", "Fullscreen"], ["● 自己", "● You"], ["● CT 隊友", "● CT teammates"], ["● T 隊友", "● T teammates"], ["H 人質/救援", "H Hostage/Rescue"], ["關閉大地圖", "to close"], ["· 再按", "· press"], ["接管隊友 Bot（F）", "Take Over Teammate Bot (F)"], ["第三人稱（C）", "Third Person (C)"], ["第一人稱（C）", "First Person (C)"], ["下一位隊友", "Next Teammate"], ["生命 HEALTH", "HEALTH"], ["護甲 ARMOR", "ARMOR"], ["▣ C4 炸彈", "▣ C4 Bomb"], ["站立", "Standing"], ["蹲下·靜音", "Crouch · Silent"], ["趴下·靜音", "Prone · Silent"], ["開鏡", "Scope"], ["蹲下", "Crouch"], ["丟槍", "Drop"], ["手榴彈", "Grenade"], ["買槍", "Buy"], ["切槍", "Switch"], ["換彈", "Reload"], ["互動", "Interact"], ["開火", "Fire"], ["買槍選單", "Buy Menu"], ["先點分類（手槍/霰彈/衝鋒/步槍/狙擊/機槍/重武器/裝備/刀種）再選購買（刀種免費更換） · 鍵盤先按分類數字、再按槍枝數字 · 0 / Esc 返回分類 · B 關閉 · 配件按 T", "Pick a category first (Pistol/Shotgun/SMG/Rifle/Sniper/MG/Gear/Knives), then buy (knives swap free) · Keyboard: category number, then gun number · 0 / Esc back · B close · T attachments"], ["關閉（回到遊戲）", "Close (back to game)"], ["戰術配件（T）", "Attachments (T)"], ["戰術配件", "Attachments"], ["配件在這裡購買＋管理：點選或按數字鍵 1-5 購買／裝卸／開關效果 · 購買或裝上後自動啟用效果（消音、雷射自動開啟）· T / Esc 關閉", "Buy and manage attachments here: click or press 1-5 to buy/equip/toggle · Effects turn on automatically when bought/equipped (suppressor, laser) · T / Esc close"], ["計分板", "Scoreboard"], ["暫停", "Paused"], ["回到遊戲", "Resume"], ["設定（ESC）", "Settings (ESC)"], ["效能模式", "Performance"], ["解析度縮放", "Resolution Scale"], ["FPS 上限", "FPS Cap"], ["滑鼠靈敏度", "Mouse Sensitivity"], ["視野 FOV", "FOV"], ["買槍選單（B）", "Buy Menu (B)"], ["重置練習統計與彈孔", "Reset Practice Stats & Bullet Holes"], ["離開到主選單", "Quit to Main Menu"], ["按住蹲下、放開站起 ·", "Hold to crouch, release to stand ·"], ["趴下／站起 ·", "prone/stand ·"], ["往上／往下循環切換武器 ·", "cycle weapons up/down ·"], ["切槍", "switch weapons"], ["丟出目前的槍（要撿地上的槍先丟掉同類的，再走過去自動撿；回合結束時間也可撿，帶到下一回合）·", "drop current gun (drop your same-slot gun first, then walk over a ground gun to pick it up; also works during round-end time and carries to the next round) ·"], ["拿投擲物（左鍵長按蓄力丟更遠、右鍵輕丟，再按 4 切換高爆/閃光/煙霧） · 連射會飄，往下拉滑鼠壓槍 · 狙擊右鍵兩段變焦循環", "grenades (hold LMB to charge a longer throw, RMB light toss, press 4 again to switch HE/Flash/Smoke) · Spray climbs — pull down to control · Sniper RMB cycles two zoom levels"], ["霰彈槍", "Shotgun"], ["衝鋒槍", "SMG"], ["狙擊槍", "Sniper"], ["機槍", "Machine Gun"], ["小刀", "Knife"], ["手槍", "Pistol"], ["步槍", "Rifle"], ["裝備", "Gear"], ["刀種", "Knives"], ["蝴蝶刀", "Butterfly Knife"], ["爪刀", "Karambit"], ["M2 刺刀", "M2 Bayonet"], ["武士刀", "Katana"], ["開山刀", "Machete"], ["鐮刀", "Sickle"], ["戰錘", "War Hammer"], ["M9 刺刀", "M9 Bayonet"], ["購買之前裝備", "Rebuy Previous Gear"], ["購買區域", "Buy Zone"], ["不在購買區域", "Outside Buy Zone"], ["爆裂弩", "Explosive Crossbow"], ["截短霰彈槍", "Sawed-Off"], ["左輪手槍", "Revolver"], ["殭屍手爪", "Zombie Claws"], ["投擲物", "Grenades"], ["高爆手榴彈", "HE Grenade"], ["閃光彈", "Flashbang"], ["煙霧彈", "Smoke Grenade"], ["防彈衣", "Armor"], ["拆彈包（CT）", "Defuse Kit (CT)"], ["消音手槍", "Suppressed Pistol"], ["沙漠之鷹", "Desert Eagle"], ["雙槍", "Dual"], ["泵動霰彈槍", "Pump Shotgun"], ["自動霰彈槍", "Auto Shotgun"], ["戰鬥霰彈槍", "Combat Shotgun"], ["消音衝鋒槍", "Suppressed SMG"], ["全自動手槍", "Full-Auto Pistol"], ["左輪", "Revolver"], ["反器材狙擊", "Anti-Materiel Sniper"], ["連狙", "Semi-Auto Sniper"], ["輕狙", "Light Sniper"], ["野牛", "Bizon"], ["左鍵輕揮 · 右鍵重刺", "LMB light slash · RMB heavy stab"], ["按住左鍵連續揮爪感染 · 右鍵重爪扇形抓（距離已縮短，較慢）", "Hold LMB to claw and infect · RMB heavy claw fan grab (shorter reach, slower)"], ["T 預設手槍", "T default pistol"], ["CT 預設 · 內建消音", "CT default · built-in suppressor"], ["均衡可靠", "Balanced and reliable"], ["一槍爆頭", "One-shot headshot"], ["CT 限定 · 高穿透", "CT only · high penetration"], ["T 限定 · 左右交替開火", "T only · alternating fire"], ["近距離一槍斃命 · 逐發裝彈，裝彈中可馬上開槍", "One-shot kill up close · shell-by-shell reload, fire to interrupt"], ["全自動霰彈壓制 · 逐發裝彈，裝彈中可馬上開槍", "Full-auto shotgun suppression · shell-by-shell reload, fire to interrupt"], ["CT 限定 · 消音快跑", "CT only · suppressed, fast"], ["T 限定 · 射速狂野很飄", "T only · wild fire rate, lots of spread"], ["便宜好掃射", "Cheap and spray-friendly"], ["慢射速大威力", "Slow fire, big damage"], ["50 發大彈匣掃射", "50-round mag spray"], ["T 限定 · 便宜步槍", "T only · cheap rifle"], ["CT 限定 · 犢牛式步槍", "CT only · bullpup rifle"], ["T 限定 · 威力大後座大", "T only · high damage, high recoil"], ["CT 限定 · 穩準貴", "CT only · steady, accurate, pricey"], ["T 限定 · 右鍵變焦瞄準", "T only · RMB zoom"], ["CT 限定 · 犢牛式+瞄準鏡", "CT only · bullpup + scope"], ["輕快 · 右鍵兩段變焦", "Light and fast · RMB two zoom levels"], ["一槍斃命 · 右鍵兩段變焦", "One-shot kill · RMB two zoom levels"], ["CT 限定 · 半自動連狙", "CT only · semi-auto sniper"], ["T 限定 · 半自動連狙，木托經典 · 右鍵兩段變焦", "T only · semi-auto sniper, classic wood stock · RMB two zoom levels"], ["T 限定 · 半自動連狙", "T only · semi-auto sniper"], ["100 發彈鏈 · 趴下最穩", "100-round belt · steadiest prone"], ["CSO 經典 · 超高射速彈幕 · 150 發彈鏈，趴下壓槍最穩", "CSO classic · extreme fire-rate barrage · 150-round belt, steadiest prone"], ["全自動手槍 · 近距離潑水壓制", "Full-auto pistol · close-range suppression"], ["大口徑左輪 · 一槍重傷，轉輪逐發裝彈", "Large-caliber revolver · heavy hits, shell-by-shell reload"], ["泵動重霰彈 · 9 彈丸近距離秒殺 · 逐發裝彈可中斷開槍", "Heavy pump shotgun · 9 pellets, point-blank kill · interruptible shell reload"], ["彈鼓全自動霰彈 · 逐發裝彈可中斷開槍", "Drum-fed full-auto shotgun · interruptible shell reload"], ["CT 限定 · 高射速低後座，跑打穩定", "CT only · fast fire, low recoil, stable on the move"], ["T 限定 · 螺旋彈筒 64 發，掃射不用常換彈", "T only · 64-round helical mag, rarely reloads"], ["CT 限定 · 大口徑重步槍，沙色槍身威力大", "CT only · large-caliber heavy rifle, desert finish"], ["T 限定 · 高射速精準步槍", "T only · fast, accurate rifle"], ["模組化步槍 · 內建瞄具右鍵變焦", "Modular rifle · built-in optic, RMB zoom"], ["一槍斃命 · 後座巨大移速慢，右鍵兩段變焦", "One-shot kill · huge recoil, slow move · RMB two zoom levels"], ["經典通用機槍 · 100 發彈鏈大威力", "Classic GPMG · 100-round belt, heavy damage"], ["左鍵長按蓄力丟更遠、右鍵輕丟", "Hold LMB to charge a longer throw, RMB light toss"], ["蝴蝶刀：CS2 風格原創拔刀（閉合入鏡→甩柄翻刃→反手接柄定位）、檢視雙柄輪轉拋接秀刃 · 輕揮 45 / 重刺 95 · 揮法：八字甩刀連環斜劈、重擊旋轉刺", "Butterfly Knife: CS2-style original draw (closed rise, handle flip, reverse catch) & inspect twirl-toss · Light 45 / Heavy 95 · figure-eight slashes, spinning stab"], ["CS2 風格原創：閉合甩柄翻刃拔刀、檢視雙柄輪轉拋接 · 速度均衡", "CS2-style original: closed flip draw, inspect handle twirl & toss · balanced speed"], ["蝴蝶刀：拔刀甩刀展開、檢視轉刀 · 輕揮 45 / 重刺 95 · 速度均衡", "Butterfly: flip-open draw, spin inspect · Light 45 / Heavy 95 · balanced speed"], ["爪刀：彎爪刃+指環，拔刀繞指環轉刀入握、檢視轉刀、揮砍連環勾劃 · 輕揮 40 / 重刺 85 · 揮速最快、跑速最快、距離稍短", "Karambit: curved claw + ring, ring-spin draw and inspect, chained slashes · Light 40 / Heavy 85 · fastest swing and run speed, shorter reach"], ["M2 刺刀：長直刃+護手+皮革疊柄，拔刀上翻正握、檢視翻刃、重刺長距離突進 · 輕揮 55 / 重刺 110 · 傷害距離最高、揮速較慢", "M2 Bayonet: long straight blade + guard + leather grip, flip-up draw, blade-flip inspect, long heavy lunge · Light 55 / Heavy 110 · highest damage and reach, slower swing"], ["拔刀甩刀展開、檢視轉刀 · 速度均衡", "Flip-open draw, spin inspect · balanced speed"], ["彎爪刃+指環，拔刀繞指環轉刀入握、檢視轉刀 · 揮速跑速最快、距離稍短", "Curved claw + ring, ring-spin draw/inspect · fastest swing and run, shorter reach"], ["長直刃+護手+皮革疊柄，拔刀上翻正握、檢視翻刃 · 傷害距離最高、揮速較慢", "Long blade + guard + leather grip, flip-up draw/inspect · highest damage/reach, slower swing"], ["受傷減半", "Halves damage taken"], ["按 4 拿出，左鍵長按蓄力丟更遠、右鍵輕丟", "Press 4, hold LMB to charge a longer throw, RMB light toss"], ["致盲看向爆炸的人（Bot 也會被閃），按 4 切換種類", "Blinds anyone looking at the blast (Bots too); press 4 to switch type"], ["產生煙霧遮擋視線（Bot 也看不穿），按 4 切換種類", "Smoke blocks vision (Bots can't see through); press 4 to switch type"], ["拆彈速度加倍", "Defuse twice as fast"], ["消音器", "Suppressor"], ["紅點瞄準鏡", "Red Dot Sight"], ["雷射瞄準器", "Laser Sight"], ["前握把", "Foregrip"], ["擴充彈匣", "Extended Mag"], ["降噪減閃光，傷害微降", "Less noise/flash, slightly less damage"], ["右鍵紅點瞄準，移動稍慢", "RMB red-dot aim, slightly slower move"], ["腰射更準，但光點會暴露位置", "Better hip fire, but the dot gives you away"], ["大幅減後座，移動稍慢", "Much less recoil, slightly slower move"], ["子彈 +50%，換彈變慢、移動變慢", "+50% ammo, slower reload and move"], ["特種部隊", "Special Forces"], ["防爆警察", "Bomb Squad"], ["特警突擊隊", "SWAT Assault"], ["山地巡邏隊", "Mountain Patrol"], ["城市武裝", "Urban Ops"], ["沙漠武裝", "Desert Ops"], ["赤鳳武裝", "Crimson Ops"], ["游擊隊", "Guerrilla"], ["小隊長", "Squad Leader"], ["藍灰作戰服 · 頭盔護目鏡", "Blue-grey fatigues · helmet & goggles"], ["重型防爆衣 · 防護面罩", "Heavy bomb suit · face shield"], ["全黑裝備 · 巴拉克拉法帽", "All-black gear · balaclava"], ["橄欖綠 · 鴨舌帽耳機", "Olive drab · cap & headset"], ["灰黑街頭裝 · 鴨舌帽口罩", "Grey streetwear · cap & mask"], ["土黃作戰服 · 紅頭巾面罩", "Tan fatigues · red bandana mask"], ["沙漠迷彩 · 頭巾墨鏡", "Desert camo · headscarf & shades"], ["深紅黑配色 · 兜帽面罩", "Crimson-black · hood & mask"], ["dust2 沙漠小鎮", "dust2 Desert Town"], ["italy 義大利小鎮", "italy Italian Town"], ["assault 倉庫攻防", "assault Warehouse"], ["train 火車站", "train Train Station"], ["nuke 核電廠", "nuke Nuclear Plant"], ["inferno 古堡小鎮", "inferno Old Town"], ["office 辦公大樓", "office Office Building"], ["中路 Mid 狙擊對打", "Mid Sniper Duel"], ["練習靶場", "Practice Range"], ["房間玩家 · 真人", "Room Players · Humans"], ["（還沒有人）", "(nobody yet)"], ["房主", "Host"], ["←你", "← you"], ["Bot 補位：CT ×", "Bots filling: CT ×"], ["Bot 補位 ×", "Bots filling ×"], ["先贏", "First to"], ["買槍時間", "Buy time"], ["初始資金", "Starting money"], ["武器限定", "Weapon limits"], ["（房主設定）", "(host settings)"], ["正在建立房間…", "Creating room…"], ["房間建立成功！把代碼給朋友，等他們加入後按「開始遊戲」（也可以先開始，朋友中途加入）。", "Room created! Share the code and press Start when friends join (or start now; they can join mid-game)."], ["建立房間失敗：", "Failed to create room: "], ["。可先玩單機模式。", ". Try single player for now."], ["連不上連線伺服器（PeerJS broker）。請檢查網路後重試，或先玩單機模式打 Bot。", "Can't reach the connection server (PeerJS broker). Check your network and retry, or play solo vs Bots."], ["連線錯誤（", "Connection error ("], ["）。請重試，或先玩單機模式打 Bot。", "). Retry, or play solo vs Bots."], ["與連線伺服器斷線，嘗試重連中…", "Disconnected from connection server, reconnecting…"], ["連線元件載入失敗（可能沒有網路）。你可以先玩單機模式打 Bot，之後再試連線。", "Connection component failed to load (maybe no network). Play solo vs Bots for now and retry online later."], ["練習靶場是單人模式：請按「單人開始」進靶場，或改選爆破/人質模式再開房間。", "Practice Range is solo only: press Play Solo, or pick Bomb/Hostage mode to host a room."], ["請輸入 6 碼房間代碼。", "Enter the 6-digit room code."], ["正在連線到房間", "Connecting to room"], ["連線失敗：", "Connection failed: "], ["連不上房間", "Can't reach room"], ["：代碼可能錯誤、房主已離開，或網路不通。請確認代碼後重試，或先玩單機模式打 Bot。", ": wrong code, host left, or network issue. Check the code and retry, or play solo vs Bots."], ["已加入房間，進入遊戲中…", "Joined the room, entering game…"], ["已加入房間", "Joined room"], ["（你是", "(you are"], ["），等房主開始遊戲…", "), waiting for the host to start…"], ["連線被關閉：房間可能不存在或房主已離開。請確認代碼，或先玩單機模式。", "Connection closed: the room may not exist or the host left. Check the code, or play solo."], ["）。請確認代碼後重試，或先玩單機模式打 Bot。", "). Check the code and retry, or play solo vs Bots."], ["找不到這個房間代碼，房主可能還沒建立或已離開。", "Room code not found; the host may not have created it yet or has left."], ["房主已離開，房間結束。你可以建立新房間或玩單機模式。", "The host left; room closed. Create a new room or play solo."], ["已離開對局，回到主選單。", "Left the match, back to main menu."], ["拒絕", "Rejected"], ["加入：版本不一致（對方 v", " — version mismatch (theirs v"], [" / 房主 v", " / host v"], ["），請對方更新到 v", "), ask them to update to v"], ["再加入。", "and rejoin."], ["版本不一致，不能連線：你的版本 v", "Version mismatch, can't connect: yours v"], ["、房主版本 v", ", host v"], ["。請更新到 v", ". Update to v"], ["（重新整理取得最新版）後再加入。", "(refresh for the latest) and rejoin."], ["。請房主更新到 v", ". Ask the host to update to v"], ["（重新整理取得最新版）後再開房。", "(refresh for the latest) and host again."], ["舊版", "old version"], ["加入了大廳（", "joined the lobby ("], ["加入了遊戲（", "joined the game ("], ["離開了大廳（", "left the lobby ("], ["離開了遊戲", "left the game"], ["）！等朋友到齊按「開始遊戲」。", ")! Press Start when everyone's here."], ["）。等房主開始遊戲…", "). Waiting for the host…"], ["接管了隊友 Bot", "took over a teammate Bot"], ["你接管了隊友 Bot", "You took over a teammate Bot"], ["買槍時間由房主設定：", "Buy time set by host: "], ["秒（加入玩家同步房主設定）。", "s (synced from host)."], ["買槍時間已改為", "Buy time set to "], ["秒，已同步給大廳玩家。", "s, synced to lobby."], ["初始資金由房主設定：$", "Starting money set by host: $"], ["（加入玩家同步房主設定）。", "(synced from host)."], ["初始資金已改為 $", "Starting money set to $"], ["，已同步給大廳玩家。", ", synced to lobby."], ["武器限定由房主設定：", "Weapon limits set by host: "], ["武器限定已改為：", "Weapon limits set to: "], ["武器限定至少要保留一種分類。", "Keep at least one weapon category allowed."], ["（全分類）", "(all categories)"], ["已複製！", "Copied!"], ["你加入了戰局", "You joined the match"], ["（人質模式）", "(Hostage)"], ["（殲滅模式）", "(Elimination)"], ["（殭屍模式）", "(Zombie)"], ["買槍時間（B）· CT", "Buy time (B) · CT"], ["最終比分 CT", "Final score CT"], ["贏得比賽！", "wins the match!"], ["你被打死了", "You were killed"], ["你被", "Killed by "], ["擊殺", "kills"], ["爆頭擊倒！", "Headshot kill!"], ["背刺！一擊必殺", "Backstab! Instant kill"], ["你擊殺了隊友！", "You killed a teammate!"], ["友軍傷害開啟中，扣 $300", "Friendly fire is on, -$300"], ["殺害人質扣 $1500", "Killed a hostage, -$1500"], ["救援者 +$1000", "Rescuer +$1000"], ["人質已救出！（", "Hostage rescued! ("], ["存活人質全數救出", "All surviving hostages rescued"], ["人質全數死亡，改殲滅戰！", "All hostages dead — elimination now!"], ["回合繼續，殲滅對方全隊才獲勝", "Round continues; wipe out the enemy team to win"], ["人質全死殲滅戰：CT 全滅", "Hostages dead, elimination: CT wiped out"], ["人質全死殲滅戰：T 全滅", "Hostages dead, elimination: T wiped out"], ["殲滅：CT 全滅", "Elimination: CT wiped out"], ["殲滅：T 全滅", "Elimination: T wiped out"], ["CT 全滅", "CT wiped out"], ["T 全滅", "T wiped out"], ["時間到，CT 守住", "Time up, CT holds"], ["時間到，人質未救出", "Time up, hostages not rescued"], ["時間到，存活 CT", "Time up, surviving CT"], ["，人數多者勝", ", more players wins"], ["C4 已裝設在", "C4 planted at"], ["點！", "!"], ["35 秒後引爆", "Detonates in 35s"], ["C4 已拆除！", "C4 defused!"], ["C4 已拆除", "C4 defused"], ["C4 掉落了！", "C4 dropped!"], ["C4 引爆", "C4 detonated"], ["你撿起了 C4", "You picked up the C4"], ["T 方撿起炸彈繼續進攻", "T picked up the bomb and pushes on"], ["你帶著 C4：到 A 點或 B 點裝彈", "You have the C4: plant at Site A or B"], ["到 A 點或 B 點按住 E 裝彈", "Hold E at Site A or B to plant"], ["按住 E 拆除 C4", "Hold E to defuse C4"], ["按住 E 裝設 C4", "Hold E to plant C4"], ["按住「互動」拆除 C4", "Hold Interact to defuse C4"], ["按住「互動」裝設 C4", "Hold Interact to plant C4"], ["靠近人質（矮小鮮明服裝，小地圖綠色 H）即可帶領跟隨", "Walk up to a hostage (small, bright clothes, green H on minimap) to lead them"], ["人質被帶走時靠近按 E 帶回原點守住", "If a hostage was taken, press E near them to bring them back to their origin"], ["帶人質回 CT 出生點的綠色救援圈", "Bring hostages to the green rescue zone at CT spawn"], ["帶回 CT 出生點綠色救援圈", "Bring them to the green rescue zone at CT spawn"], ["把人質帶回原點守住，別讓 CT 搶回去", "Bring hostages back to their origin; don't let CT take them back"], ["帶回人質原點守住，別讓 CT 搶回去", "Take them back to their origin and guard them; don't let CT take them back"], ["人質跟隨你", "Hostage following you"], ["你帶走了人質", "You took a hostage"], ["你搶回了人質", "You recovered a hostage"], ["你搶走了人質", "You grabbed a hostage"], ["CT 救人質回綠色救援圈 · T 守原點、帶回被帶走的人質", "CT: rescue hostages to the green zone · T: guard the origin, bring taken hostages back"], ["純殲滅：殺光對方全隊獲勝（無炸彈、無人質）· CT", "Elimination: wipe out the enemy team (no bomb/hostages) · CT"], ["按 B 買槍，回合即將開始", "Press B to buy; round starting soon"], ["按「買槍」買裝備，回合即將開始", "Tap Buy for gear; round starting soon"], ["點一下畫面鎖定滑鼠", "Click to lock mouse"], ["WASD 移動 · B 買槍", "WASD move · B buy"], ["繼續戰鬥！（點畫面鎖定滑鼠）", "Keep fighting! (click to lock mouse)"], ["繼續戰鬥！", "Keep fighting!"], ["遊戲進行中，確定要離開嗎？", "Game in progress — leave anyway?"], ["確定要離開目前對局並關閉遊戲嗎？將回到主選單。", "Leave this match and close the game? You'll return to the main menu."], ["確定要關閉 Counter-Strike AI 嗎？視窗將直接關閉", "Close Counter-Strike AI? The window will close"], ["，目前對局會結束", ", ending the current match"], ["確定要關閉 Counter-Strike AI 嗎？網頁版將嘗試關閉分頁，無法關閉時回到主選單。", "Close Counter-Strike AI? The web version will try to close the tab, or return to the main menu."], ["確定要關閉 Counter-Strike AI 嗎？", "Close Counter-Strike AI?"], ["已要求關閉視窗；若視窗還在，請按視窗右上角 ✕。", "Close requested; if the window is still here, click ✕ at top-right."], ["瀏覽器不允許網頁自行關閉分頁，請手動關閉此分頁即可離開 Counter-Strike AI。", "The browser won't let the page close its own tab; close this tab manually to leave Counter-Strike AI."], ["觀戰", "Spectating"], ["第一人稱觀戰", "First-person spectate"], ["第三人稱觀戰", "Third-person spectate"], ["第一人稱", "First Person"], ["第三人稱", "Third Person"], ["· 點一下看下一位 · C 切換視角", "· click for next · C switch view"], ["）· 點一下看下一位 · C 切換視角", ") · click for next · C switch view"], ["按 C/V 切換視角 · F 接管 Bot", "C/V switch view · F take over Bot"], ["按 F 接管隊友 Bot · C 切換觀戰視角", "F take over teammate Bot · C switch spectate view"], ["· F 接管 Bot", "· F take over Bot"], ["沒有可接管的隊友 Bot", "No teammate Bot to take over"], ["無可接管 Bot", "No Bot to take over"], ["正在接管隊友 Bot…", "Taking over teammate Bot…"], ["你已陣亡，下一回合重生", "You're dead; respawn next round"], ["爆頭永久死亡，觀戰到回合結束 ·", "Headshot death is permanent; spectate until round end ·"], ["殭屍模式觀戰中（點一下看下一位）", "Spectating Zombie mode (click for next)"], ["買好槍找守點！約 18 秒後隨機玩家變殭屍母體", "Buy guns and hold a spot! A random player becomes the zombie mother in ~18s"], ["12 秒後殭屍母體出現", "Zombie mother appears in 12s"], ["（殭屍模式全員先當人類）", "(everyone starts human in Zombie mode)"], ["殭屍出現！人類快守點/逃跑", "Zombies are here! Humans, hold or run"], ["變成殭屍母體！", "became the zombie mother!"], ["🧟 你變成殭屍母體！", "🧟 You are the zombie mother!"], ["🧟 你被感染成殭屍！", "🧟 You were infected!"], ["被感染了！", "was infected!"], ["去抓人類！", "Go catch humans!"], ["繼續感染人類（爆頭擊殺永久死亡）", "Keep infecting humans (headshot kills are permanent)"], ["血厚跑得快 · 左鍵揮爪感染 · 右鍵重爪 · 被爆頭擊殺不會復活", "Tanky and fast · LMB claw to infect · RMB heavy claw · headshot death = no respawn"], ["左鍵揮爪感染 · 右鍵重爪 · 被爆頭擊殺不會復活", "LMB claw to infect · RMB heavy claw · headshot death = no respawn"], ["3 秒後在隨機出生點以殭屍復活（爆頭才會永久死亡）", "Respawn as zombie at a random spawn in 3s (only headshots kill permanently)"], ["3 秒後於隨機出生點復活", "Respawn at a random spawn in 3s"], ["3 秒後隨機出生點復活", "Respawn at random spawn in 3s"], ["秒後隨機出生點復活 ·", "s until random-spawn respawn ·"], ["🧟 你在隨機出生點復活了！", "🧟 You respawned at a random spawn!"], ["爆頭永久死亡，屍體倒地後消失", "Headshot death is permanent; body disappears"], ["💀 爆頭擊殺殭屍", "💀 Headshot zombie kill"], ["殭屍全數爆頭擊殺，人類獲勝", "All zombies headshot-killed; humans win"], ["全員感染，殭屍獲勝", "Everyone infected; zombies win"], ["殭屍感染獲勝", "Zombies win by infection"], ["人類存活獲勝", "Humans survive and win"], ["時間到，人類存活獲勝", "Time up; surviving humans win"], ["人類剩", "Humans left"], ["人類 —", "Humans —"], ["殭屍 —", "Zombies —"], ["🧟 母體", "🧟 Mother"], ["🧟 殭屍", "🧟 Zombie"], ["🧟 爬梯中：W 上爬追人 · S 下爬 · 空白跳離", "🧟 Climbing: W up to chase · S down · Space jump off"], ["🧟 爬上高點了", "🧟 Reached high ground"], ["已爬上高點", "Reached high ground"], ["爬梯中：W 上爬 · S 下爬 · 空白跳離", "Climbing: W up · S down · Space jump off"], ["面對梯子按 W 爬上屋頂/高台", "Face a ladder and press W to climb to roofs/high ground"], ["面對梯子按 W 爬上去抓人", "Face a ladder and press W to climb up and catch them"], ["往前推搖桿爬梯上高點", "Push joystick forward to climb to high ground"], ["往前推搖桿爬梯追人", "Push joystick forward to climb and chase"], ["小心被狙擊，梯子在小地圖黃色 H", "Watch for snipers; ladders are yellow H on the minimap"], ["練習場全免費：先點分類再選（手槍/霰彈/衝鋒/步槍/狙擊/機槍/裝備/刀種）· 0 / Esc 返回分類 · B 關閉 · 配件按 T", "Practice is all free: pick a category first (Pistol/Shotgun/SMG/Rifle/Sniper/MG/Gear/Knives) · 0 / Esc back · B close · T attachments"], ["中路 Mid 無限金錢：隨時免費買裝備（不限購買時間、全槍種開放）· 先點分類再選 · 0 / Esc 返回分類 · B 關閉 · 配件按 T", "Mid duel, unlimited money: free gear anytime (no buy timer, all guns) · Pick a category first · 0 / Esc back · B close · T attachments"], ["· 先點分類再選槍 · 0 / Esc 返回分類 · B 關閉 · 配件按 T", "· Pick a category, then a gun · 0 / Esc back · B close · T attachments"], ["買槍時間：回合開始前與開局", "Buy time: before the round and the first"], ["秒內可購買", "s after GO"], ["（殭屍 +10 秒）", "(Zombie +10s)"], ["⚠ 現在不是購買時間（回合開始前與開局", "⚠ Not buy time now (before the round and first"], ["秒內可買）· 仍可點分類看槍 · 配件按", "s) · You can still browse categories · Attachments"], ["秒內可買", "s"], ["、換刀", ", knife swap"], ["）· 返回分類", ") · back to categories"], ["點選分類進入子選單再購買（鍵盤按", "Pick a category to open its submenu (keyboard"], ["選分類，", "for category,"], ["是刀種）· 剩餘可買", "is knives) · Buy time left"], ["秒 · 關閉 · 配件按", "s · close · attachments"], ["← 返回分類（0）", "← Back to Categories (0)"], ["點刀免費更換刀種，或按數字鍵", "Click a knife to swap free, or press number"], ["· 目前使用中：", "· Currently using: "], ["點槍購買，或按數字鍵", "Click a gun to buy, or press number"], ["· 買完可繼續買（裝備/投擲物）·", "· Keep buying after (gear/grenades) ·"], ["返回分類", "back to categories"], ["種 ·", "types ·"], ["免費更換", "free swap"], ["點我進入 →", "tap to open →"], ["非購買時間", "Not buy time"], ["錢不夠", "Not enough money"], ["已滿", "Full"], ["· 可購買", "· can buy"], ["· 非購買時間", "· not buy time"], ["已購買（原價 $", "Bought (list $"], ["已更換刀種：", "Knife swapped: "], ["價格 $", "Price $"], ["傷害", "Damage"], ["射速", "Fire rate"], ["/分", "/min"], ["彈匣", "Mag"], ["後座", "Recoil"], ["移速", "Move speed"], ["散布", "Spread"], ["噪音", "Noise"], ["輕揮", "Light"], ["重刺", "Heavy"], ["（背刺必殺）· 距離", "(backstab = instant kill) · Reach"], ["揮速", "Swing rate"], ["目前槍枝有效數值：傷害", "Current gun stats: Damage"], ["效果數值：", "Effect stats: "], ["先切換到槍枝（按 1 主武／2 手槍），再買或裝配件。", "Switch to a gun first (1 primary / 2 pistol), then buy/equip attachments."], ["配件買一次即可在不同槍之間裝卸；購買或裝上後效果自動開啟，不用再另外啟用。", "Buy once, move between guns freely; effects turn on automatically when bought/equipped."], ["目前使用中：", "Currently using: "], ["已裝備", "Equipped"], ["○ 已擁有 · 未裝備", "○ Owned · not equipped"], ["○ 已擁有未裝備", "○ Owned, not equipped"], ["已擁有 · 未裝上", "Owned · not equipped"], ["未擁有", "Not owned"], ["不相容", "Incompatible"], ["目前槍不能裝此配件", "This gun can't take that attachment"], ["未擁有 · 現在不是購買時間（回合開始前與開局", "Not owned · not buy time (before round and first"], ["未擁有 · 購買後自動裝上並啟用效果", "Not owned · auto-equips and activates on purchase"], ["未擁有 · 錢不夠（需要 $", "Not owned · not enough money (need $"], ["已裝上 · 消音效果開啟中", "Equipped · suppressor ON"], ["已裝上 · 消音效果關閉", "Equipped · suppressor OFF"], ["開啟消音效果", "Turn Suppressor On"], ["關閉消音效果", "Turn Suppressor Off"], ["已裝上 · 雷射開啟中", "Equipped · laser ON"], ["已裝上 · 雷射關閉", "Equipped · laser OFF"], ["開啟雷射", "Turn Laser On"], ["關閉雷射", "Turn Laser Off"], ["顯示雷射光點", "Show laser dot"], ["已裝上 · 效果生效中", "Equipped · effect active"], ["購買並裝上", "Buy & Equip"], ["裝上（自動啟用效果）", "Equip (auto-activates)"], ["卸下", "Unequip"], ["CT 存活", "CT alive"], ["T 存活", "T alive"], ["人質 已救", "Hostages rescued"], ["人質 HP", "Hostage HP"], ["（復活中", "(respawning"], ["受傷了！", "is hurt!"], ["死亡！", "died!"], ["沒有投擲物", "No grenades"], ["在買槍選單（B）購買手榴彈/閃光彈/煙霧彈", "Buy HE/Flash/Smoke in the buy menu (B)"], ["沒有手榴彈", "No HE grenade"], ["在買槍選單購買（$300），按 4 拿出", "Buy in the buy menu ($300), press 4 to equip"], ["左鍵長按蓄力丟更遠 · 右鍵輕丟 · 再按 4 切換種類", "Hold LMB to charge a longer throw · RMB light toss · press 4 to switch type"], ["（再按 4 切換種類）", "(press 4 to switch type)"], ["投擲物不能丟，左鍵長按蓄力丟出", "Grenades can't be dropped; hold LMB to throw"], ["殭屍手爪不能丟", "Zombie claws can't be dropped"], ["按 G 丟出目前的槍", "Press G to drop current gun"], ["走到槍上撿回，或讓隊友撿", "Walk over it to pick it back up, or let a teammate take it"], ["（走到槍上撿回）", "(walk over it to pick back up)"], ["丟出", "Dropped "], ["撿起", "Picked up "], ["先按「丟槍」丟掉目前的槍，再走過去自動撿：", "Drop your current gun first (Drop button), then walk over to pick up: "], ["先按 G 丟掉目前的槍，再走過去自動撿：", "Press G to drop your current gun first, then walk over to pick up: "], ["走過去自動撿：", "Walk over to pick up: "], ["被閃光彈致盲！", "Blinded by flashbang!"], ["轉身避開爆炸方向可減輕", "Turn away from the blast to reduce it"], ["無限金錢 ∞（中路 Mid）", "Unlimited money ∞ (Mid)"], ["練習場免費", "Practice free"], ["大地图 ·", "Big Map ·"], ["練習靶場", "Practice Range"], ["射擊", "Shots"], ["命中率", "Accuracy"], ["爆頭率", "Headshot rate"], ["· 命中", "· hits"], ["· 連續命中", "· streak"], ["（最佳", "(best"], ["擊倒", "Knockdowns"], ["擊倒靶子", "Target knocked down"], ["爆頭靶：要打頭！", "Headshot target: hit the head!"], ["固定靶", "Fixed Target"], ["移動靶", "Moving Target"], ["爆頭靶", "Headshot Target"], ["B 免費拿所有槍 · T 配件 · 固定/移動/爆頭靶 · 牆面看彈孔練壓槍", "B free guns · T attachments · fixed/moving/headshot targets · check bullet holes to practice recoil"], ["）<br>B 免費拿槍 · T 配件", ")<br>B free guns · T attachments"], ["練習統計已重置", "Practice stats reset"], ["彈孔已清除，重新開始", "Bullet holes cleared, starting fresh"], ["你是房主，代碼", "You are host, code"], ["（遊戲不會暫停）", "(game does not pause)"], ["多人連線中（遊戲不會暫停）", "Online multiplayer (game does not pause)"], ["回合", "Round"], ["· 初始資金 $", "· Starting money $"], ["· 買槍時間", "· Buy time"], ["· 武器限定", "· Weapon limits"], ["玩家", "Player"], ["金錢", "Money"], ["狀態", "Status"], ["存活", "Alive"], ["陣亡", "Dead"], ["←你", "← you"], ["限定", "only"], ["真人", "Humans"], ["人類", "Humans"], ["殭屍", "Zombies"], ["人質", "Hostage"], ["存活", "alive"], ["死亡", "deaths"], ["擊殺", "kills"], ["命中", "hits"], ["錯誤: ", "Error: "], ["連線失敗：", "Connection failed: "], ["拒絕", "Rejected"], ["爆破模式", "Bomb"], ["人質模式", "Hostage"], ["殭屍模式", "Zombie"], ["練習模式", "Practice"], ["右鍵兩段變焦", "RMB two zoom levels"], ["右鍵變焦", "RMB zoom"], ["右鍵紅點瞄準（裝上自動啟用）", "RMB red-dot aim (auto-enabled when equipped)"], ["右鍵紅點瞄準", "RMB red-dot aim"], ["換彈時間", "Reload time"], ["後座力", "Recoil"], ["全自動", "Full-auto"], ["再放大", "more zoom"], ["關鏡", "scope off"], ["開鏡", "scope"], ["靜步（無腳步聲但變慢）", "Silent walk (no footsteps, slower)"], ["靜步", "Silent walk"], ["雷射", "Laser"], ["紅點", "Red dot"], ["消音", "Suppressed"], ["握把", "Grip"], ["黃色梯子", "Yellow ladders"], ["快速切換上一把", "Quick-switch to previous weapon"], ["暫停/選單", "Pause/Menu"], ["趴下／站起", "prone/stand"], ["按住蹲下、放開站起", "Hold to crouch, release to stand"], ["觀戰中", "Spectating"], ["切換視角", "switch view"], ["死亡後接管隊友 Bot／活著時檢視槍枝", "Take over teammate Bot when dead / inspect weapon when alive"], ["計分板（顯示每位真人玩家 Ping）", "Scoreboard (shows each human player's Ping)"], ["切槍（主武/手槍/刀/手榴彈）", "Switch weapons (primary/pistol/knife/grenade)"], ["跑速", "Run speed"], ["蹲下走路、趴下爬行都沒有聲音", "Crouch-walking and prone crawling are silent"], ["不拿刀槍、只用雙手爪攻擊", "No guns or knives — claws only"], ["重刺（背刺一擊必殺）", "Heavy stab (backstab = instant kill)"], ["按住裝彈/拆彈", "hold to plant/defuse"], ["刀種在商店更換", "Knives swap in the shop"], ["剩餘可買", "Buy time left"], ["請確認代碼後重試，或先玩單機模式打 Bot。", "Check the code and retry, or play solo vs Bots."], ["請確認代碼後重試，或先玩單機模式。", "Check the code and retry, or play solo."], ["按 3 拔刀", "Press 3 for knife"], ["拿出投擲物", "Equip grenades"], ["切換高爆/閃光/煙霧", "switch HE/Flash/Smoke"], ["靜止或急停開鏡第一發打準心正中心，移動中開鏡射擊仍會歪", "Standing/counter-strafed scoped first shot hits crosshair center; moving scoped shots still stray"], ["爆頭擊殺則該回合永久死亡，屍體倒地後消失、不留屍體", "Headshot kills are permanent for the round; bodies disappear"], ["換彈（霰彈槍逐發裝彈，裝彈中按左鍵馬上開槍中斷）", "Reload (shotguns load shell by shell; LMB fires to interrupt)"], ["辦公室", "Office"], ["車庫", "Garage"], ["市場", "Market"], ["長街", "Long Street"], ["密道", "Tunnel"], ["倉庫", "Depot"], ["固定", "Fixed"], ["直線", "Aim"], ["對打", "Duel"], ["重爪", "Heavy claw"], ["站起", "Stand"], ["上爬", "climb up"], ["（免費）", "(Free)"], ["全免費", "all free"], ["免費", "Free"], ["配件按", "attachments"], ["關閉 · 配件", "close · attachments"], ["種）", " types)"], ["(關)", "(Off)"], ["：按", ": press "], ["單人開始", "Play Solo"], ["模式", "Mode"], ["檢視槍枝", "inspect weapon"], ["隊友", "teammates"], ["敵人", "enemies"], ["玩家設定", "Player Setup"], ["對局設定", "Match Setup"], ["規則與畫質", "Rules & Quality"], ["公開房間（列入公開列表，任何人可加入）", "Public room (listed publicly, anyone can join)"], ["公開房間列表", "Public Rooms"], ["重新整理列表", "Refresh List"], ["正在載入公開房間…", "Loading public rooms…"], ["目前沒有公開房間。勾選「公開房間」建立房間，或稍後再重新整理。", "No public rooms right now. Create one with \"Public room\" checked, or refresh later."], ["公開房間列表暫時連不上，稍後會自動重試；也可以用房間代碼加入。", "Public room list is unreachable; it will retry automatically. You can also join with a room code."], ["你的房間", "Your room"], ["遊戲中（可中途加入）", "In game (join mid-game)"], ["大廳等待中", "Waiting in lobby"], ["版本不同", "Different version"], ["玩法說明（點我展開）", "How to Play (tap to expand)"], ["比賽結束，已回到房間大廳。房主可調整設定後按「開始遊戲」再開一場。", "Match over — back in the room lobby. The host can adjust settings and press Start for another match."], ["比賽結束，已回到房間大廳，等房主開始下一場。", "Match over — back in the room lobby. Waiting for the host to start the next match."], ["比賽結束，已回到大廳。可調整設定後再開始一場。", "Match over — back in the lobby. Adjust settings and start another match."], ["比賽結束後自動回到房間大廳", "returning to the room lobby automatically"], ["收起說明", "Hide How to Play"],
 ["累計造訪：", "Total visits: "], [" 次", ""],
 ["中壢 Zhongli", "Zhongli"], ["中壢車站", "Zhongli Station"], ["中平路商圈", "Zhongping Rd"],
 ["老街溪", "Laojie River"], ["復興路", "Fuxing Rd"], ["中央西路", "Zhongyang W. Rd"],
@@ -24707,7 +24844,7 @@ var DICT=[["累積遊玩:", "Total play time:"],
 ["你帶著 C4：到 A 點或 B 點裝彈（切槍鈕可拿出 C4）", "You have the C4: plant at A/B (weapon button takes it out)"],
 ["丟出 C4", "Dropped the C4"], ["隊友走過去可撿起", "A teammate can pick it up"], ["拿著 C4：到 A 點或 B 點按住左鍵裝彈 · G 丟出 C4", "Holding C4: hold LMB at A/B to plant · G drops the C4"], ["拿著 C4：到 A/B 點按住互動裝彈 · 丟槍鈕丟出 C4", "Holding C4: hold Interact at A/B to plant · Drop button drops the C4"], ["爪刀：CS2 風格原創模型，拔刀繞指環翻轉入握、檢視繞指轉刀秀刃 · 輕揮 40 / 重刺 85 · 揮法：反手勾劃往內拉、重擊上勾爪", "Karambit: CS2-style original model, ring-flip draw and finger-spin inspect · 40 / 85 · inward hook slashes, rising claw heavy"], ["CS2 風格原創爪刀：繞指環翻轉拔刀、檢視繞指轉刀 · 揮速跑速最快、距離稍短", "CS2-style original karambit: ring-flip draw, finger-spin inspect · fastest swing/run, shorter reach"],
 ["快速購買夠錢的裝備", "Auto-buy affordable gear"],
-["依目前金錢自動買：主武 → 防彈衣 → 拆彈包 → 沙鷹 → 投擲物（已有的不重買）", "Auto-buys by your money: primary → armor → kit → Deagle → grenades"],
+["買得起的範圍內隨機配：主武/手槍/護甲/投擲物/配件，每次不同（已有的主武不換）", "Auto-buys by your money: primary → armor → kit → Deagle → grenades"],
 ["裝備已齊全或錢不夠", "Already geared up or not enough money"],
 ["回出生點綠圈內按 F1 快速購買（殭屍模式不限）", "Return to spawn circle and press F1 (zombie mode: anywhere)"],
 ["購買時間內才能按 F1 快速購買", "F1 auto-buy only during buy time"],
@@ -24717,7 +24854,7 @@ var DICT=[["累積遊玩:", "Total play time:"],
 ["🛡 無敵 ", "🛡 Invincible "], [" 秒（不會受傷，也不能造成傷害）", "s (no damage taken or dealt)"],
 ["開鏡中（二段）", "Scoped in (2x)"], ["開鏡中", "Scoped in"], ["無敵", "Invincible"]];
 DICT.sort(function(a,b){return b[0].length-a[0].length;});
-var HELP_EN="<b>Modes</b><br>\n• <b>Bomb</b>: T plants C4 at Site A/B and detonates it, or wipes out CT. CT stops the plant, defuses, or runs out the clock.<br>\n• <b>Hostage</b>: All hostages start beside the Terrorist spawn; CT leads hostages to the green rescue zone. T guards the hostages' origin and never drags them around — if CT takes a hostage away, T only brings them back to their origin. If all hostages die, it becomes elimination.<br>\n• <b>Elimination</b>: Wipe out the enemy team; at time-up, more survivors wins.<br>\n• <b>Zombie</b>: After ~12s a random mother infects humans. Zombies respawn in 3s unless headshot-killed (permanent); humans win by surviving to time-up. One random human per round becomes the chainsaw holder.<br>\n• <b>Practice Range</b>: Free guns, targets, spray practice.<br>\n<b>Controls</b><br>\n<b>WASD</b> move · <b>Mouse</b> aim · <b>LMB</b> fire · <b>RMB</b> scope (snipers: two zoom levels)<br>\n<b>Ctrl</b> hold to crouch · <b>Z</b> prone/stand · <b>Space</b> jump (Space+Ctrl to jump-crouch onto cover; hold Space+W facing a window to vault through) · <b>Shift</b> walk silently<br>\n<b>B</b> buy · <b>F1</b> quick-buy what you can afford · <b>F2</b> rebuy previous gear · <b>T</b> attachments · <b>1/2/3/4/5</b> weapons/grenades/C4 · <b>Q</b> last weapon · <b>R</b> reload · <b>G</b> drop weapon / drop C4 (while holding it)<br>\n<b>E</b> interact (hold to plant/defuse, lead or release a hostage) · <b>4</b> grenades (hold LMB to throw far, RMB for a short throw, press 4 again to switch type)<br>\n<b>W/S</b> climb ladders up/down · <b>Tab</b> scoreboard · <b>M</b> big map · <b>Esc</b> pause/settings · <b>F</b> inspect weapon / take over a Bot after death<br>\nMobile: left joystick moves, swipe right side to aim, buttons fire/jump/reload/buy; hold Jump and push forward to vault through windows.";
+var HELP_EN="<b>Modes</b><br>\n• <b>Bomb</b>: T plants C4 at Site A/B and detonates it, or wipes out CT. CT stops the plant, defuses, or runs out the clock.<br>\n• <b>Hostage</b>: All hostages start beside the Terrorist spawn; CT leads hostages to the green rescue zone. T guards the hostages' origin and never drags them around — if CT takes a hostage away, T only brings them back to their origin. If all hostages die, it becomes elimination.<br>\n• <b>Elimination</b>: Wipe out the enemy team; at time-up, more survivors wins.<br>\n• <b>Zombie</b>: After ~12s a random mother infects humans. Zombies respawn in 3s unless headshot-killed (permanent); humans win by surviving to time-up. One random human per round becomes the chainsaw holder.<br>\n• <b>Practice Range</b>: Free guns, targets, spray practice.<br>\n<b>Controls</b><br>\n<b>WASD</b> move · <b>Mouse</b> aim · <b>LMB</b> fire · <b>RMB</b> scope (snipers: two zoom levels)<br>\n<b>Ctrl</b> hold to crouch · <b>Z</b> prone/stand · <b>Space</b> jump (Space+Ctrl to jump-crouch onto cover; hold Space+W facing a window to vault through) · <b>Shift</b> walk silently<br>\n<b>B</b> buy · <b>F1</b> random loadout within your budget · <b>F2</b> rebuy previous gear · <b>T</b> attachments · <b>1/2/3/4/5</b> weapons/grenades/C4 · <b>Q</b> last weapon · <b>R</b> reload · <b>G</b> drop weapon / drop C4 (while holding it)<br>\n<b>E</b> interact (hold to plant/defuse, lead or release a hostage) · <b>4</b> grenades (hold LMB to throw far, RMB for a short throw, press 4 again to switch type)<br>\n<b>W/S</b> climb ladders up/down · <b>Tab</b> scoreboard · <b>M</b> big map · <b>Esc</b> pause/settings · <b>F</b> inspect weapon / take over a Bot after death<br>\nMobile: left joystick moves, swipe right side to aim, buttons fire/jump/reload/buy; hold Jump and push forward to vault through windows.";
 var lang="zh";
 window.__gameLang="zh";
 var nodeState=new WeakMap();
