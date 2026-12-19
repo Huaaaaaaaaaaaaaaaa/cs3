@@ -10166,14 +10166,24 @@ function collideCircle(pos,radius,vy,prevX,prevZ,crouchAmt,prevY){
          這一步是「落回屋頂/掩體頂」，水平碰撞不可把人推離邊緣——以前
          低幀率/高速下落一步跨過頂面（腳瞬間低於頂-0.05），屋頂邊緣
          跳躍就被推到屋外直接掉到地上（像被傳送）。落地判定同幀接住。 */
+      /* v2.5.9 跳躍穿牆修復：落地豁免只給中心已在 footprint 內(真的落頂面)，
+         從側面貼牆跳不再整段跳過碰撞鑽進牆裡 */
       if(prevY!=null&&vy!=null&&vy<=1.2&&prevY>=c.maxY-0.05&&
-         ((pos.x>=c.minX&&pos.x<=c.maxX&&pos.z>=c.minZ&&pos.z<=c.maxZ)||pos.y>=c.maxY-0.45))continue; // v2.5.8 footprint外深掉不豁免
+         pos.x>=c.minX&&pos.x<=c.maxX&&pos.z>=c.minZ&&pos.z<=c.maxZ)continue;
       if(c.structural){
         // 房子結構牆/窗台/上牆/樓板/屋頂：腳未真正到頂面（-0.05）前一律擋，
         // 室內跳跳不會從窗台縫/隔間頂穿出去（殭屍高跳也一樣）
-        if(pos.y>=c.maxY-0.05)continue;
+        if(pos.y>=c.maxY+0.55)continue; // 腳明顯高於牆頂：跳過去合法
+        if(pos.y>=c.maxY-0.05&&pos.x>=c.minX-0.02&&pos.x<=c.maxX+0.02&&
+           pos.z>=c.minZ-0.02&&pos.z<=c.maxZ+0.02)continue; // v2.5.9 中心在頂面上才豁免，貼牆跳不鑽牆
       }else{
-        if(pos.y>=c.maxY-0.45&&!(c.cover&&pos.y<c.minY-0.2))continue; // 踏步高度直接走上；屋頂cover在屋頂下方不豁免(v2.5.8)
+        /* v2.5.9 跳躍穿牆根源修復：踏步豁免只給地面行走(vy==null)；
+           空中跳躍腳離頂面0.45內不再整段跳過碰撞——以前貼牆一跳就鑽進
+           掩體/薄牆再被推到另一側。空中只有中心已在頂面上方才豁免。 */
+        if(pos.y>=c.maxY-0.45&&!(c.cover&&pos.y<c.minY-0.2)&&
+           (vy==null||pos.y>=c.maxY-0.05||
+            (pos.x>=c.minX-0.02&&pos.x<=c.maxX+0.02&&
+             pos.z>=c.minZ-0.02&&pos.z<=c.maxZ+0.02)))continue;
         /* 跳上掩體：只有腳已進入「落地吸附」範圍（頂面-0.58，蹲跳收腿
            再 +0.5）且垂直速度接近落地判定（vy<=1.35）時才放行側面，
            落地邏輯同幀會把人吸到頂面站立。以前 vy<2.2、腳離頂面 0.95
@@ -10181,7 +10191,9 @@ function collideCircle(pos,radius,vy,prevX,prevZ,crouchAmt,prevY){
            另一側 = 穿牆。快速下落（vy 很負）也不放行，避免墜落穿牆。 */
         if(vy!=null&&vy<=1.35&&vy>=-4.5&&!(c.cover&&pos.y<c.minY-0.2)&&
            pos.y>=c.maxY-(0.58+0.25*Math.min(crouchAmt||0,1))&&
-           c.maxY-c.minY<=2.2)continue; // v2.5.8 蹲加成0.25/快速墜落不穿掩體/屋頂下方不穿女兒牆
+           c.maxY-c.minY<=2.2&&
+           pos.x>=c.minX-0.02&&pos.x<=c.maxX+0.02&&
+           pos.z>=c.minZ-0.02&&pos.z<=c.maxZ+0.02)continue; // v2.5.9 只豁免中心已在頂面上方；側面貼牆跳走碰撞+mantle，不鑽牆
       }
       if(pos.y+1.7<=c.minY)continue;
       /* 掃掠判定：移動線段（prev->pos）若穿入牆體內部，一律退回進入面
@@ -14831,7 +14843,7 @@ function updatePlayer(dt){
   if(!player.onLadder){
     var _mvDist=Math.max(Math.hypot(player.vel.x,player.vel.z)*dt,
       Math.abs(player.vel.y)*dt);
-    var _steps=clamp(Math.ceil(_mvDist/0.09),1,10);
+    var _steps=clamp(Math.ceil(_mvDist/0.09),1,24); // v2.5.9 低幀率/高速連跳子步進不截斷，防 tunneling 穿牆
     var _headH=player.crouchAmt>=1.5?0.55:(player.crouchAmt>=0.55?1.05:1.7);
     for(var _si=0;_si<_steps;_si++){
       moveCircle(player.pos,player.vel.x*dt/_steps,player.vel.z*dt/_steps,0.38,
@@ -17227,7 +17239,7 @@ function openPause(){
     "<br>回合 "+game.round+" · CT "+game.scoreCT+" : "+game.scoreT+" T"+
     (game.mode==="client"?"<br>多人連線中（遊戲不會暫停）":
      game.mode==="host"?"<br>你是房主，代碼 <b>"+(net.roomCode||"")+"</b>（遊戲不會暫停）":
-     "<br>單機已暫停（Bot／回合／C4 計時全部停止，回到遊戲才繼續）");
+     "<br>遊戲繼續進行中（Bot／回合／C4 計時不會停）"); // v2.5.9 ESC 後遊戲繼續，不凍結
   $("pause").classList.remove("hidden");
 }
 function closePause(){
@@ -25740,10 +25752,10 @@ function frame(now){
   var rawMs=now-lastT;
   var dt=clamp(rawMs/1000,0,0.05);
   lastT=now; // 每幀更新：單機暫停恢復時 dt 仍是單幀長度，不跳變
-  var pausedSingle=game.playing&&game.mode==="single"&&uiOpen==="pause";
-  if(pausedSingle)dt=0; // 單機 Esc 真暫停：Bot/回合/C4/投擲物/煙霧全停；多人暫停維持不暫停對局
+  /* v2.5.9 使用者規格：按 ESC 開選單後遊戲繼續進行（單機/多人一致，
+     Bot/回合/C4/投擲物計時照跑，不再真暫停凍結）；選單期間玩家輸入封鎖 */
   PERF.frame++;
-  if(game.playing&&!pausedSingle)perfAutoTick(rawMs,dt);
+  if(game.playing)perfAutoTick(rawMs,dt);
   try{
     if(!game.playing){
       // 主選單背景：緩慢環繞地圖
@@ -25754,10 +25766,6 @@ function frame(now){
       camera.fov=60;camera.updateProjectionMatrix();
       updateShadowFollow();
       viewmodel.visible=false;
-    }else if(pausedSingle){
-      // 單機真暫停：整段模擬跳過（Bot 不思考、回合/C4/投擲物計時全停），只維持畫面與提示
-      updateShadowFollow();
-      updatePromptAndTimer();
     }else{
       game.time+=dt;
       if(player.alive)updatePlayer(dt); // UI 開啟也跑物理（輸入在 updatePlayer 內封鎖），跳起按 Tab/ESC 會正常落地
