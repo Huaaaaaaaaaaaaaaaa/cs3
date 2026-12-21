@@ -14197,7 +14197,7 @@ function updateTouchStanceBtn(){ // 手機蹲趴鈕文字與 touchStance 同步�
   var b=document.getElementById("btncrouch");
   if(b)b.textContent=player.touchStance===2?"站起":(player.touchStance===1?"趴下":"蹲下");
 }
-function resetStance(){player.onLadder=null;player.vault=null;player.vaultP=0;player.vaultCd=0;player.silent=false;if(typeof cancelGrenadeCharge==="function")cancelGrenadeCharge();player.stanceTarget=0;player.crouchAmt=0;player.wheelMiniCrouch=false;player.wheelMiniCrouchUntil=0;player.wheelJumpUntil=0;player.crouch=false;player.prone=false;player.touchStance=0;player.sprayIdx=0;player.bloom=0;player.punchX=0;player.punchY=0;updateTouchStanceBtn();}
+function resetStance(){player.onLadder=null;player.vault=null;player.vaultP=0;player.vaultCd=0;player.silent=false;if(typeof cancelGrenadeCharge==="function")cancelGrenadeCharge();player.stanceTarget=0;player.crouchAmt=0;player.wheelMiniCrouch=false;player.wheelMiniCrouchUntil=0;player.wheelMiniCrouchCycleUntil=0;player.wheelMiniCrouchQueued=false;player.wheelMiniCrouchStartAt=0;player.wheelJumpUntil=0;player.crouch=false;player.prone=false;player.touchStance=0;player.sprayIdx=0;player.bloom=0;player.punchX=0;player.punchY=0;updateTouchStanceBtn();}
 function eyeHeightFor(amt){
   amt=clamp(amt||0,0,2);
   return amt<=1?lerp(1.62,0.80,amt):lerp(0.80,0.42,amt-1); // v2.5.5 蹲眼高0.80：蹲掩體後不露頭
@@ -14515,7 +14515,21 @@ document.addEventListener("wheel",function(e){
     return;
   }
   if(wheelAcc<=-24){player.wheelJumpUntil=game.time+0.24;player.wheelJumpPressAt=game.time;wheelAcc=0;}
-  else if(wheelAcc>=24){player.wheelMiniCrouchUntil=game.time+0.14;wheelAcc=0;}
+  else if(wheelAcc>=24){
+    /* v2.6.3 小蹲週期：滾輪往下滑一下=小蹲一次，恢復站立後再滑
+       立刻再蹲一次（以站立恢復為一個週期）。同一次滑動的連續
+       事件不連觸發多次；恢復階段再滑先排隊，站起來馬上再蹲；
+       一直往下滑就一週期一週期連續小蹲，不卡在半蹲。 */
+    if(game.time>=(player.wheelMiniCrouchCycleUntil||0)&&player.crouchAmt<0.12){
+      player.wheelMiniCrouchStartAt=game.time;
+      player.wheelMiniCrouchUntil=game.time+0.14;
+      player.wheelMiniCrouchCycleUntil=game.time+0.30;
+      player.wheelMiniCrouchQueued=false;
+    }else if(game.time>=(player.wheelMiniCrouchStartAt||0)+0.18){
+      player.wheelMiniCrouchQueued=true;
+    }
+    wheelAcc=0;
+  }
 },{passive:false});
 document.addEventListener("mousemove",function(e){
   if(!pointerLocked||!game.playing||uiOpen)return;
@@ -14796,12 +14810,21 @@ function updatePlayer(dt){
   if(player.silent)speed*=0.42; // Shift 靜步：無聲但變慢
   // 姿勢：Ctrl 按住蹲、放開站起；Z 切換趴下（手機按鈕循環）
   var ctrlDown=!inputBlocked&&!!(keys.ControlLeft||keys.ControlRight); // Ctrl=完全蹲下
+  if(player.wheelMiniCrouchQueued&&!inputBlocked&&!player.prone&&!ctrlDown&&
+     game.time>=(player.wheelMiniCrouchCycleUntil||0)&&player.crouchAmt<0.12){
+    // 站立恢復完成＋已排隊的再滑一次：馬上再小蹲一次
+    player.wheelMiniCrouchQueued=false;
+    player.wheelMiniCrouchStartAt=game.time;
+    player.wheelMiniCrouchUntil=game.time+0.14;
+    player.wheelMiniCrouchCycleUntil=game.time+0.30;
+  }
   var miniCrouch=!inputBlocked&&!IS_TOUCH&&!player.prone&&!ctrlDown&&
     game.time<(player.wheelMiniCrouchUntil||0); // 滾輪往下=小蹲一下（半蹲）
   player.wheelMiniCrouch=miniCrouch;
   if(IS_TOUCH)player.stanceTarget=player.touchStance;
   else player.stanceTarget=player.prone?2:(ctrlDown?1:(miniCrouch?0.5:0));
-  var stanceK=miniCrouch?16:(player.stanceTarget>player.crouchAmt?9:11); // 小蹲快速下沉/恢復
+  var stanceK=(miniCrouch||game.time<(player.wheelMiniCrouchCycleUntil||0))?18:
+    (player.stanceTarget>player.crouchAmt?9:11); // 小蹲快速下沉/恢復站立
   if(player.stanceTarget>=2||player.crouchAmt>1.2)stanceK=6.5; // 趴下稍慢
   player.crouchAmt+=(player.stanceTarget-player.crouchAmt)*Math.min(1,dt*stanceK);
   if(Math.abs(player.stanceTarget-player.crouchAmt)<0.004)player.crouchAmt=player.stanceTarget;
